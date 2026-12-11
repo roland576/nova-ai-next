@@ -3,13 +3,62 @@
 
 import { useEffect, useState } from 'react';
 
+type Screen = 'splash' | 'welcome' | 'onboarding' | 'auth';
+
+const introductions = [
+  {
+    number: '01',
+    title: 'One Intelligent World',
+    description:
+      'Connect powerful AI models and bring intelligence together in one unified workspace.',
+    symbol: '✦',
+  },
+  {
+    number: '02',
+    title: 'Your AI Workforce',
+    description:
+      'Create intelligent agents to support business operations, workflows and productivity.',
+    symbol: '◈',
+  },
+  {
+    number: '03',
+    title: 'Imagine. Create. Build.',
+    description:
+      'Explore creative tools, intelligent automation and a new world of possibilities.',
+    symbol: '✧',
+  },
+];
+
 export default function Home() {
-  const [finished, setFinished] = useState(false);
+  const [screen, setScreen] = useState<Screen>('splash');
+  const [introIndex, setIntroIndex] = useState(0);
+  const [accountMode, setAccountMode] = useState<'login' | 'signup'>('login');
 
   useEffect(() => {
-    const timer = setTimeout(() => setFinished(true), 3200);
+    let duration = 0;
+
+    if (screen === 'splash') duration = 3200;
+    if (screen === 'welcome') duration = 2600;
+    if (screen === 'onboarding') duration = 4200;
+
+    if (!duration) return;
+
+    const timer = setTimeout(() => {
+      if (screen === 'splash') {
+        setScreen('welcome');
+      } else if (screen === 'welcome') {
+        setScreen('onboarding');
+      } else if (screen === 'onboarding') {
+        if (introIndex < introductions.length - 1) {
+          setIntroIndex((previous) => previous + 1);
+        } else {
+          setScreen('auth');
+        }
+      }
+    }, duration);
+
     return () => clearTimeout(timer);
-  }, []);
+  }, [screen, introIndex]);
 
   return (
     <main className="nova-screen">
@@ -30,7 +79,6 @@ export default function Home() {
       <div className="nebula" />
       <div className="planet planet-one" />
       <div className="planet planet-two" />
-
       <div className="orbit orbit-one" />
       <div className="orbit orbit-two" />
       <div className="orbit orbit-three" />
@@ -41,28 +89,138 @@ export default function Home() {
         </div>
       </div>
 
-      <div className={`brand ${finished ? 'brand-out' : ''}`}>
-        <div className="brand-mark">N</div>
-        <h1>NOVA <span>AI</span></h1>
-        <p>DREAM. CREATE. INNOVATE.</p>
-        <div className="brand-line" />
-      </div>
+      {screen === 'splash' && (
+        <section className="brand screen-content">
+          <div className="brand-mark">N</div>
+          <h1>NOVA <span>AI</span></h1>
+          <p>DREAM. CREATE. INNOVATE.</p>
+          <div className="brand-line" />
+        </section>
+      )}
 
-      <div className={`welcome ${finished ? 'welcome-in' : ''}`}>
-        <div className="welcome-icon">✦</div>
-        <h1>Welcome to <span>NOVA AI</span></h1>
-        <p>Your intelligent world of creation and innovation.</p>
-      </div>
+      {screen === 'welcome' && (
+        <section className="welcome screen-content" key="welcome">
+          <div className="welcome-icon">✦</div>
+          <h1>Welcome to <span>NOVA AI</span></h1>
+          <p>Your intelligent world of creation and innovation.</p>
+          <div className="loading-line">
+            <span />
+          </div>
+          <small>PREPARING YOUR EXPERIENCE</small>
+        </section>
+      )}
+
+      {screen === 'onboarding' && (
+        <section className="onboarding screen-content" key={introIndex}>
+          <div className="onboarding-symbol">
+            {introductions[introIndex].symbol}
+          </div>
+
+          <span className="step-label">
+            INTRODUCTION {introductions[introIndex].number} / 03
+          </span>
+
+          <h1>{introductions[introIndex].title}</h1>
+          <p>{introductions[introIndex].description}</p>
+
+          <div className="progress-dots">
+            {introductions.map((item, index) => (
+              <span
+                key={item.number}
+                className={index === introIndex ? 'active' : ''}
+              />
+            ))}
+          </div>
+
+          <small>YOUR NOVA AI EXPERIENCE</small>
+        </section>
+      )}
+
+      {screen === 'auth' && (
+        <section className="auth-screen screen-content" key="auth">
+          <div className="auth-brand">
+            <div className="small-mark">N</div>
+            <span>NOVA <b>AI</b></span>
+          </div>
+
+          <div className="auth-card">
+            <div className="auth-symbol">✦</div>
+            <h1>
+              {accountMode === 'login'
+                ? 'Welcome back'
+                : 'Create your account'}
+            </h1>
+            <p>
+              {accountMode === 'login'
+                ? 'Sign in to enter your intelligent workspace.'
+                : 'Start your journey with NOVA AI.'}
+            </p>
+
+            {accountMode === 'signup' && (
+              <label>
+                Full name
+                <input type="text" placeholder="Your full name" />
+              </label>
+            )}
+
+            <label>
+              Email address
+              <input type="email" placeholder="Enter your email" />
+            </label>
+
+            <label>
+              Password
+              <input type="password" placeholder="Enter your password" />
+            </label>
+
+            <button
+              className="primary-button"
+              type="button"
+              onClick={() => {}}
+            >
+              {accountMode === 'login' ? 'Sign in' : 'Create account'}
+              <span>→</span>
+            </button>
+
+            <div className="switch-mode">
+              {accountMode === 'login'
+                ? "Don't have an account?"
+                : 'Already have an account?'}
+
+              <button
+                type="button"
+                onClick={() =>
+                  setAccountMode(
+                    accountMode === 'login' ? 'signup' : 'login'
+                  )
+                }
+              >
+                {accountMode === 'login' ? 'Sign up' : 'Sign in'}
+              </button>
+            </div>
+          </div>
+
+          <small className="secure-label">
+            SECURE ACCESS TO YOUR NOVA AI WORKSPACE
+          </small>
+        </section>
+      )}
 
       <div className="bottom-label">THE FUTURE STARTS HERE</div>
 
       <style jsx global>{`
-        * { box-sizing: border-box; }
+        * {
+          box-sizing: border-box;
+        }
 
         html, body {
           margin: 0;
           min-height: 100%;
           background: #050713;
+        }
+
+        body {
+          font-family: Arial, sans-serif;
         }
 
         .nova-screen {
@@ -75,10 +233,13 @@ export default function Home() {
           background:
             radial-gradient(ellipse at 50% 48%, #18234b 0%, #0b1026 38%, #050713 78%);
           color: white;
-          font-family: Arial, sans-serif;
         }
 
-        .stars { position: absolute; inset: 0; }
+        .stars {
+          position: absolute;
+          inset: 0;
+        }
+
         .stars span {
           position: absolute;
           width: 2px;
@@ -132,10 +293,12 @@ export default function Home() {
           height: min(78vw, 560px);
           border: 1px solid #8b9dff38;
           border-radius: 50%;
-          box-shadow: 0 0 20px #536aff18;
         }
 
-        .orbit-one { animation: rotate 18s linear infinite; }
+        .orbit-one {
+          animation: rotate 18s linear infinite;
+        }
+
         .orbit-two {
           width: min(66vw, 470px);
           height: min(66vw, 470px);
@@ -143,6 +306,7 @@ export default function Home() {
           transform: rotateX(65deg);
           animation: rotate 13s linear infinite reverse;
         }
+
         .orbit-three {
           width: min(90vw, 640px);
           height: min(42vw, 300px);
@@ -174,25 +338,22 @@ export default function Home() {
           box-shadow: 0 0 35px #56cfff99, inset 0 0 20px #758aff66;
         }
 
-        .core-symbol { font-size: 34px; color: #dffaff; }
+        .core-symbol {
+          font-size: 34px;
+          color: #dffaff;
+        }
 
-        .brand, .welcome {
-          position: absolute;
+        .screen-content {
+          position: relative;
           z-index: 5;
-          text-align: center;
           width: 100%;
-          padding: 20px;
+          padding: 24px;
+          text-align: center;
+          animation: screenReveal .8s ease both;
         }
 
         .brand {
-          animation: reveal 1.2s ease both;
-          transition: opacity .65s ease, transform .65s ease;
-        }
-
-        .brand-out {
-          opacity: 0;
-          transform: scale(1.15);
-          pointer-events: none;
+          transition: opacity .5s ease;
         }
 
         .brand-mark {
@@ -218,7 +379,9 @@ export default function Home() {
           text-shadow: 0 0 25px #8a9fff88;
         }
 
-        .brand h1 span, .welcome h1 span {
+        .brand h1 span,
+        .welcome h1 span,
+        .auth-brand b {
           color: #78dcff;
         }
 
@@ -237,18 +400,6 @@ export default function Home() {
           box-shadow: 0 0 15px #69cfff;
         }
 
-        .welcome {
-          opacity: 0;
-          transform: translateY(20px);
-          pointer-events: none;
-          transition: opacity .8s ease, transform .8s ease;
-        }
-
-        .welcome-in {
-          opacity: 1;
-          transform: translateY(0);
-        }
-
         .welcome-icon {
           color: #85eaff;
           font-size: 42px;
@@ -260,18 +411,215 @@ export default function Home() {
           margin: 18px 0 12px;
         }
 
-        .welcome p {
+        .welcome p,
+        .onboarding p {
           color: #b5c4e9;
           font-size: 14px;
-          line-height: 1.7;
+          line-height: 1.8;
+          max-width: 420px;
+          margin: 0 auto;
+        }
+
+        .loading-line {
+          width: 145px;
+          height: 3px;
+          margin: 35px auto 13px;
+          background: #26345c;
+          overflow: hidden;
+          border-radius: 10px;
+        }
+
+        .loading-line span {
+          display: block;
+          height: 100%;
+          background: #78dcff;
+          animation: loading 2.5s linear forwards;
+        }
+
+        .screen-content small {
+          display: block;
+          color: #8295bf;
+          font-size: 9px;
+          letter-spacing: 3px;
+          margin-top: 18px;
+        }
+
+        .onboarding-symbol {
+          width: 95px;
+          height: 95px;
+          margin: 0 auto 30px;
+          display: grid;
+          place-items: center;
+          border: 1px solid #78dcff99;
+          border-radius: 28px;
+          color: #a8efff;
+          font-size: 52px;
+          background: #182750bb;
+          box-shadow: 0 0 45px #4b8cff55;
+        }
+
+        .step-label {
+          color: #81dfff;
+          font-size: 10px;
+          letter-spacing: 4px;
+        }
+
+        .onboarding h1 {
+          font-size: clamp(27px, 7vw, 43px);
+          margin: 20px 0 14px;
+        }
+
+        .progress-dots {
+          display: flex;
+          justify-content: center;
+          gap: 10px;
+          margin-top: 38px;
+        }
+
+        .progress-dots span {
+          width: 8px;
+          height: 8px;
+          border-radius: 10px;
+          background: #465477;
+          transition: all .4s ease;
+        }
+
+        .progress-dots span.active {
+          width: 30px;
+          background: #78dcff;
+          box-shadow: 0 0 12px #78dcff;
+        }
+
+        .auth-screen {
+          max-width: 460px;
+          margin: auto;
+          padding-top: 45px;
+          padding-bottom: 45px;
+        }
+
+        .auth-brand {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 12px;
+          font-size: 22px;
+          font-weight: 800;
+          letter-spacing: 3px;
+          margin-bottom: 25px;
+        }
+
+        .small-mark {
+          width: 38px;
+          height: 38px;
+          display: grid;
+          place-items: center;
+          border: 1px solid #78dcff;
+          border-radius: 12px;
+          color: #bcefff;
+          box-shadow: 0 0 18px #42caff55;
+        }
+
+        .auth-card {
+          padding: 28px 22px;
+          text-align: left;
+          border: 1px solid #647dba55;
+          border-radius: 22px;
+          background: #101a36dd;
+          box-shadow: 0 15px 55px #0008;
+          backdrop-filter: blur(15px);
+        }
+
+        .auth-symbol {
+          color: #78dcff;
+          font-size: 30px;
+          text-align: center;
+        }
+
+        .auth-card h1 {
+          text-align: center;
+          font-size: 26px;
+          margin: 12px 0;
+        }
+
+        .auth-card > p {
+          color: #aebcdd;
+          text-align: center;
+          font-size: 13px;
+          line-height: 1.6;
+          margin-bottom: 25px;
+        }
+
+        .auth-card label {
+          display: block;
+          color: #c6d6f4;
+          font-size: 12px;
+          margin-top: 16px;
+        }
+
+        .auth-card input {
+          width: 100%;
+          margin-top: 8px;
+          padding: 14px;
+          border: 1px solid #53658c88;
+          border-radius: 11px;
+          background: #080f23;
+          color: white;
+          outline: none;
+          font-size: 14px;
+        }
+
+        .auth-card input:focus {
+          border-color: #78dcff;
+          box-shadow: 0 0 12px #78dcff33;
+        }
+
+        .primary-button {
+          width: 100%;
+          margin-top: 24px;
+          padding: 15px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border: none;
+          border-radius: 11px;
+          color: #061124;
+          font-size: 14px;
+          font-weight: 800;
+          background: linear-gradient(100deg, #78dcff, #a99aff);
+        }
+
+        .primary-button span {
+          font-size: 20px;
+        }
+
+        .switch-mode {
+          color: #aebcdd;
+          text-align: center;
+          font-size: 12px;
+          margin-top: 22px;
+        }
+
+        .switch-mode button {
+          border: none;
+          background: transparent;
+          color: #78dcff;
+          font-weight: 700;
+          margin-left: 5px;
+        }
+
+        .secure-label {
+          margin-top: 25px;
         }
 
         .bottom-label {
           position: absolute;
-          bottom: 30px;
+          z-index: 6;
+          bottom: 22px;
           color: #8394bd;
           font-size: 9px;
           letter-spacing: 4px;
+          text-align: center;
+          width: 100%;
         }
 
         @keyframes twinkle {
@@ -284,16 +632,34 @@ export default function Home() {
           to { transform: scale(1.15); opacity: 1; }
         }
 
-        @keyframes rotate { to { rotate: 360deg; } }
+        @keyframes rotate {
+          to { rotate: 360deg; }
+        }
 
         @keyframes pulse {
           0%, 100% { transform: scale(.9); opacity: .75; }
           50% { transform: scale(1.12); opacity: 1; }
         }
 
-        @keyframes reveal {
-          from { opacity: 0; transform: translateY(20px) scale(.94); }
+        @keyframes screenReveal {
+          from { opacity: 0; transform: translateY(20px) scale(.97); }
           to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes loading {
+          from { width: 0; }
+          to { width: 100%; }
+        }
+
+        @media (max-width: 380px) {
+          .auth-card {
+            padding: 22px 16px;
+          }
+
+          .onboarding-symbol {
+            width: 78px;
+            height: 78px;
+          }
         }
 
         @media (prefers-reduced-motion: reduce) {
