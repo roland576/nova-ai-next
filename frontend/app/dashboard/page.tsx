@@ -10,7 +10,7 @@ import {
   FolderPlus, FileUp, Search, Smartphone, Archive, Trash2,
   ArrowUp, Crown, ChevronRight, Volume2, VolumeX, Square
 } from 'lucide-react';
-
+import MainMenu from './components/MainMenu';
 type Panel = 'menu' | 'studios' | 'options' | null;
 
 type SpeechRecognitionResultEvent = {
