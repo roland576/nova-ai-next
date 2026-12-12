@@ -1,0 +1,291 @@
+
+export interface ProductionTemplate {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  duration: string;
+  aspectRatio: string;
+  resolution: string;
+  visualStyle: string;
+  sceneCount: number;
+  suggestedPlatform: string;
+}
+
+export interface VisualStyleTemplate {
+  id: string;
+  name: string;
+  description: string;
+}
+
+export interface ProductionStage {
+  id: string;
+  name: string;
+  description: string;
+  order: number;
+}
+
+export interface ExportPlatform {
+  id: string;
+  name: string;
+  aspectRatios: string[];
+  recommendedResolution: string;
+}
+
+export const productionTemplates: ProductionTemplate[] = [
+  {
+    id: 'short-film',
+    name: 'Short Film',
+    category: 'Film',
+    description: 'A short cinematic movie with a complete storyline.',
+    duration: '5 minutes',
+    aspectRatio: '16:9',
+    resolution: '1080p',
+    visualStyle: 'Cinematic',
+    sceneCount: 8,
+    suggestedPlatform: 'YouTube',
+  },
+  {
+    id: 'feature-film',
+    name: 'Feature Film',
+    category: 'Film',
+    description: 'A longer movie with multiple scenes and characters.',
+    duration: '60 minutes',
+    aspectRatio: '16:9',
+    resolution: '4K',
+    visualStyle: 'Cinematic',
+    sceneCount: 30,
+    suggestedPlatform: 'YouTube',
+  },
+  {
+    id: 'animated-film',
+    name: 'Animated Movie',
+    category: 'Animation',
+    description: 'A fictional animated movie with custom characters.',
+    duration: '10 minutes',
+    aspectRatio: '16:9',
+    resolution: '1080p',
+    visualStyle: '3D Animation',
+    sceneCount: 12,
+    suggestedPlatform: 'YouTube',
+  },
+  {
+    id: 'cartoon-short',
+    name: 'Cartoon Short',
+    category: 'Animation',
+    description: 'A short cartoon with colourful characters.',
+    duration: '2 minutes',
+    aspectRatio: '16:9',
+    resolution: '1080p',
+    visualStyle: '2D Cartoon',
+    sceneCount: 6,
+    suggestedPlatform: 'YouTube',
+  },
+  {
+    id: 'documentary',
+    name: 'Documentary',
+    category: 'Documentary',
+    description: 'An informative movie about a real-world subject.',
+    duration: '15 minutes',
+    aspectRatio: '16:9',
+    resolution: '1080p',
+    visualStyle: 'Documentary',
+    sceneCount: 10,
+    suggestedPlatform: 'YouTube',
+  },
+  {
+    id: 'social-video',
+    name: 'Social Media Video',
+    category: 'Social Media',
+    description: 'A vertical video designed for social platforms.',
+    duration: '60 seconds',
+    aspectRatio: '9:16',
+    resolution: '1080p',
+    visualStyle: 'Modern',
+    sceneCount: 5,
+    suggestedPlatform: 'TikTok',
+  },
+  {
+    id: 'business-ad',
+    name: 'Business Advertisement',
+    category: 'Advertisement',
+    description: 'A promotional video for a product or service.',
+    duration: '30 seconds',
+    aspectRatio: '16:9',
+    resolution: '1080p',
+    visualStyle: 'Commercial',
+    sceneCount: 5,
+    suggestedPlatform: 'Instagram',
+  },
+  {
+    id: 'music-video',
+    name: 'Music Video',
+    category: 'Entertainment',
+    description: 'A visual production designed around music.',
+    duration: '3 minutes',
+    aspectRatio: '16:9',
+    resolution: '1080p',
+    visualStyle: 'Cinematic',
+    sceneCount: 8,
+    suggestedPlatform: 'YouTube',
+  },
+  {
+    id: 'custom-production',
+    name: 'Custom Production',
+    category: 'Custom',
+    description: 'Build a movie using your own production settings.',
+    duration: 'Custom',
+    aspectRatio: 'Custom',
+    resolution: 'Custom',
+    visualStyle: 'Custom',
+    sceneCount: 1,
+    suggestedPlatform: 'Custom',
+  },
+];
+
+export const visualStyleTemplates: VisualStyleTemplate[] = [
+  {
+    id: 'cinematic',
+    name: 'Cinematic',
+    description: 'Film-inspired visual presentation.',
+  },
+  {
+    id: 'realistic',
+    name: 'Realistic',
+    description: 'Natural-looking visual environments.',
+  },
+  {
+    id: '2d-cartoon',
+    name: '2D Cartoon',
+    description: 'Illustrated two-dimensional animation.',
+  },
+  {
+    id: '3d-animation',
+    name: '3D Animation',
+    description: 'Three-dimensional animated environments.',
+  },
+  {
+    id: 'anime',
+    name: 'Anime',
+    description: 'Original anime-inspired visual presentation.',
+  },
+  {
+    id: 'documentary',
+    name: 'Documentary',
+    description: 'Informative and documentary-style visuals.',
+  },
+  {
+    id: 'commercial',
+    name: 'Commercial',
+    description: 'Professional promotional video style.',
+  },
+  {
+    id: 'fantasy',
+    name: 'Fantasy',
+    description: 'Imaginative worlds and fictional environments.',
+  },
+  {
+    id: 'custom',
+    name: 'Custom Style',
+    description: 'A visual style described by the user.',
+  },
+];
+
+export const productionStages: ProductionStage[] = [
+  {
+    id: 'story',
+    name: 'Story and Script',
+    description: 'Develop the storyline and dialogue.',
+    order: 1,
+  },
+  {
+    id: 'characters',
+    name: 'Character Preparation',
+    description: 'Prepare fictional characters and their roles.',
+    order: 2,
+  },
+  {
+    id: 'scenes',
+    name: 'Scene Creation',
+    description: 'Prepare environments and backgrounds.',
+    order: 3,
+  },
+  {
+    id: 'visuals',
+    name: 'Visual Generation',
+    description: 'Create the movie visuals.',
+    order: 4,
+  },
+  {
+    id: 'voiceover',
+    name: 'Voiceover',
+    description: 'Prepare narration and character voices.',
+    order: 5,
+  },
+  {
+    id: 'audio',
+    name: 'Music and Sound',
+    description: 'Add music and sound effects.',
+    order: 6,
+  },
+  {
+    id: 'editing',
+    name: 'Editing',
+    description: 'Arrange scenes, transitions and audio.',
+    order: 7,
+  },
+  {
+    id: 'rendering',
+    name: 'Rendering',
+    description: 'Combine production assets into a movie.',
+    order: 8,
+  },
+  {
+    id: 'export',
+    name: 'Export',
+    description: 'Prepare the finished movie for delivery.',
+    order: 9,
+  },
+];
+
+export const exportPlatforms: ExportPlatform[] = [
+  {
+    id: 'youtube',
+    name: 'YouTube',
+    aspectRatios: ['16:9', '9:16', '1:1'],
+    recommendedResolution: '1080p',
+  },
+  {
+    id: 'tiktok',
+    name: 'TikTok',
+    aspectRatios: ['9:16'],
+    recommendedResolution: '1080p',
+  },
+  {
+    id: 'instagram',
+    name: 'Instagram',
+    aspectRatios: ['9:16', '1:1', '16:9'],
+    recommendedResolution: '1080p',
+  },
+  {
+    id: 'facebook',
+    name: 'Facebook',
+    aspectRatios: ['16:9', '9:16', '1:1'],
+    recommendedResolution: '1080p',
+  },
+  {
+    id: 'custom',
+    name: 'Custom Export',
+    aspectRatios: ['Custom'],
+    recommendedResolution: 'Custom',
+  },
+];
+
+export const getProductionTemplate = (id: string) =>
+  productionTemplates.find((template) => template.id === id);
+
+export const getVisualStyle = (id: string) =>
+  visualStyleTemplates.find((style) => style.id === id);
+
+export const getExportPlatform = (id: string) =>
+  exportPlatforms.find((platform) => platform.id === id);
