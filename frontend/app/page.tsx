@@ -82,346 +82,39 @@ export default function NovaAIExactMatch() {
   };
 
   return (
-    <main className="nova-root">
-      <style jsx global>{`
+    <main
+      style={{
+        position: "fixed",
+        inset: 0,
+        minHeight: "100dvh",
+        width: "100vw",
+        overflowY: "auto",
+        overflowX: "hidden",
+        backgroundColor: "#050811",
+        backgroundImage:
+          "radial-gradient(circle at 50% 35%, rgba(18, 42, 76, 0.65) 0%, rgba(8, 14, 30, 0.95) 55%, #04060d 100%)",
+        color: "#ffffff",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "20px",
+        fontFamily:
+          '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+        userSelect: "none",
+        zIndex: 9999,
+      }}
+    >
+      <style>{`
+        html, body {
+          margin: 0 !important;
+          padding: 0 !important;
+          background-color: #050811 !important;
+          color: #ffffff !important;
+        }
         * {
           box-sizing: border-box;
-          margin: 0;
-          padding: 0;
         }
-        body {
-          background-color: #050811;
-          color: #ffffff;
-          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-            Helvetica, Arial, sans-serif;
-        }
-        .nova-root {
-          position: relative;
-          min-height: 100vh;
-          width: 100%;
-          overflow: hidden;
-          background: radial-gradient(
-            circle at 50% 35%,
-            rgba(18, 42, 76, 0.65) 0%,
-            rgba(8, 14, 30, 0.95) 55%,
-            #04060d 100%
-          );
-          color: #ffffff;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          padding: 20px;
-          user-select: none;
-        }
-        .nova-stars {
-          position: absolute;
-          inset: 0;
-          pointer-events: none;
-          background-image: radial-gradient(
-              1.5px 1.5px at 15% 22%,
-              rgba(255, 255, 255, 0.65),
-              transparent
-            ),
-            radial-gradient(
-              1.5px 1.5px at 78% 18%,
-              rgba(186, 230, 253, 0.6),
-              transparent
-            ),
-            radial-gradient(
-              1px 1px at 32% 74%,
-              rgba(255, 255, 255, 0.5),
-              transparent
-            ),
-            radial-gradient(
-              1.5px 1.5px at 84% 68%,
-              rgba(125, 211, 252, 0.6),
-              transparent
-            ),
-            radial-gradient(
-              1px 1px at 52% 12%,
-              rgba(255, 255, 255, 0.5),
-              transparent
-            );
-          background-size: 320px 320px;
-        }
-
-        /* SPLASH VIEW */
-        .splash-container {
-          position: relative;
-          z-index: 10;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: space-between;
-          width: 100%;
-          max-width: 380px;
-          min-height: 86vh;
-          padding: 24px 0;
-          animation: fadeIn 0.8s ease-out forwards;
-        }
-        .brand-header {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          font-size: 14px;
-          font-weight: 600;
-          letter-spacing: 0.28em;
-          color: #e2e8f0;
-        }
-        .splash-center {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          text-align: center;
-          margin: auto 0;
-        }
-        .orbit-stage {
-          position: relative;
-          width: 240px;
-          height: 240px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin-bottom: 24px;
-        }
-        .orbit-1 {
-          position: absolute;
-          width: 240px;
-          height: 130px;
-          border-radius: 50%;
-          border: 1px solid rgba(56, 189, 248, 0.25);
-          animation: orbitSpin 28s linear infinite;
-        }
-        .orbit-2 {
-          position: absolute;
-          width: 240px;
-          height: 130px;
-          border-radius: 50%;
-          border: 1px solid rgba(129, 140, 248, 0.25);
-          animation: orbitSpinReverse 36s linear infinite;
-        }
-        .emblem-diamond {
-          position: relative;
-          width: 108px;
-          height: 108px;
-          border-radius: 26px;
-          border: 2px solid rgba(125, 211, 252, 0.85);
-          background: rgba(11, 29, 54, 0.85);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          animation: novaGlow 6s ease-in-out infinite;
-        }
-        .splash-title {
-          font-size: 28px;
-          font-weight: 700;
-          color: #ffffff;
-          margin-bottom: 10px;
-          letter-spacing: -0.02em;
-        }
-        .splash-sub {
-          font-size: 14px;
-          color: #cbd5e1;
-          max-width: 260px;
-          line-height: 1.5;
-        }
-        .splash-slogan {
-          font-size: 13px;
-          font-weight: 600;
-          text-transform: uppercase;
-          letter-spacing: 0.2em;
-          color: #7dd3fc;
-          text-align: center;
-        }
-
-        /* AUTH CARD */
-        .auth-card {
-          position: relative;
-          z-index: 10;
-          width: 100%;
-          max-width: 380px;
-          border-radius: 28px;
-          border: 1px solid rgba(255, 255, 255, 0.12);
-          background: rgba(18, 25, 44, 0.85);
-          backdrop-filter: blur(20px);
-          padding: 32px 24px;
-          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
-          animation: fadeIn 0.6s ease-out forwards;
-        }
-        .auth-header {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          text-align: center;
-          margin-bottom: 24px;
-        }
-        .auth-title {
-          font-size: 24px;
-          font-weight: 700;
-          color: #ffffff;
-          margin-top: 12px;
-        }
-        .auth-sub {
-          font-size: 13px;
-          color: #94a3b8;
-          margin-top: 6px;
-        }
-        .form-group {
-          margin-bottom: 16px;
-        }
-        .form-label {
-          display: block;
-          font-size: 12px;
-          font-weight: 500;
-          color: #cbd5e1;
-          margin-bottom: 6px;
-        }
-        .input-wrap {
-          position: relative;
-          display: flex;
-          align-items: center;
-        }
-        .nova-input {
-          width: 100%;
-          border-radius: 12px;
-          border: 1px solid rgba(255, 255, 255, 0.12);
-          background: #0a0f1d;
-          padding: 12px 38px;
-          font-size: 13px;
-          color: #ffffff;
-          outline: none;
-        }
-        .nova-input.no-left-icon {
-          padding-left: 14px;
-        }
-        .nova-input:focus {
-          border-color: #38bdf8;
-        }
-        .input-icon-left {
-          position: absolute;
-          left: 12px;
-          color: #94a3b8;
-          display: flex;
-        }
-        .input-icon-right {
-          position: absolute;
-          right: 12px;
-          background: none;
-          border: none;
-          color: #94a3b8;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-        }
-        .saved-badge {
-          position: absolute;
-          right: 12px;
-          width: 18px;
-          height: 18px;
-          border-radius: 50%;
-          background: #38bdf8;
-          color: #050811;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-        .options-row {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          margin: 4px 0 18px 0;
-        }
-        .toggle-label {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          font-size: 11px;
-          color: #cbd5e1;
-          cursor: pointer;
-        }
-        .switch-btn {
-          position: relative;
-          width: 34px;
-          height: 18px;
-          border-radius: 999px;
-          border: none;
-          background: #334155;
-          cursor: pointer;
-          transition: background 0.2s;
-        }
-        .switch-btn.active {
-          background: #38bdf8;
-        }
-        .switch-knob {
-          position: absolute;
-          top: 2px;
-          left: 2px;
-          width: 14px;
-          height: 14px;
-          border-radius: 50%;
-          background: #ffffff;
-          transition: transform 0.2s;
-        }
-        .switch-btn.active .switch-knob {
-          transform: translateX(16px);
-        }
-        .link-btn {
-          background: none;
-          border: none;
-          color: #38bdf8;
-          font-size: 11px;
-          font-weight: 600;
-          cursor: pointer;
-        }
-        .primary-btn {
-          position: relative;
-          width: 100%;
-          border: none;
-          border-radius: 12px;
-          background: linear-gradient(90deg, #38bdf8 0%, #60a5fa 50%, #a78bfa 100%);
-          padding: 13px 16px;
-          font-size: 13px;
-          font-weight: 700;
-          color: #060b19;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          box-shadow: 0 8px 25px rgba(56, 189, 248, 0.25);
-        }
-        .primary-btn-arrow {
-          position: absolute;
-          right: 16px;
-          display: flex;
-        }
-        .switch-mode-text {
-          margin-top: 16px;
-          text-align: center;
-          font-size: 12px;
-          color: #94a3b8;
-        }
-        .google-btn {
-          margin-top: 16px;
-          width: 100%;
-          border-radius: 12px;
-          border: 1px solid rgba(255, 255, 255, 0.12);
-          background: #0a0f1d;
-          padding: 12px;
-          font-size: 13px;
-          font-weight: 500;
-          color: #e2e8f0;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 10px;
-        }
-        .google-btn:hover {
-          background: rgba(255, 255, 255, 0.05);
-        }
-
-        /* KEYFRAMES */
         @keyframes novaGlow {
           0%, 100% {
             transform: rotate(45deg) scale(1);
@@ -435,73 +128,220 @@ export default function NovaAIExactMatch() {
           }
         }
         @keyframes orbitSpin {
-          from {
-            transform: rotate(24deg);
-          }
-          to {
-            transform: rotate(384deg);
-          }
+          from { transform: rotate(24deg); }
+          to { transform: rotate(384deg); }
         }
         @keyframes orbitSpinReverse {
-          from {
-            transform: rotate(336deg);
-          }
-          to {
-            transform: rotate(-24deg);
-          }
+          from { transform: rotate(336deg); }
+          to { transform: rotate(-24deg); }
         }
-        @keyframes fadeIn {
-          from {
-            opacity: 0;
-            transform: translateY(8px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
+        @keyframes smoothReveal {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+        .emblem-diamond {
+          animation: novaGlow 6s ease-in-out infinite;
+        }
+        .orbit-1 {
+          animation: orbitSpin 28s linear infinite;
+        }
+        .orbit-2 {
+          animation: orbitSpinReverse 36s linear infinite;
+        }
+        .smooth-reveal {
+          animation: smoothReveal 0.6s ease-out forwards;
         }
       `}</style>
 
-      <div className="nova-stars" />
+      {/* Ambient Starfield */}
+      <div
+        style={{
+          position: "fixed",
+          inset: 0,
+          pointerEvents: "none",
+          backgroundImage:
+            "radial-gradient(1.5px 1.5px at 15% 22%, rgba(255,255,255,0.65), transparent), radial-gradient(1.5px 1.5px at 78% 18%, rgba(186,230,253,0.6), transparent), radial-gradient(1px 1px at 32% 74%, rgba(255,255,255,0.5), transparent), radial-gradient(1.5px 1.5px at 84% 68%, rgba(125,211,252,0.6), transparent)",
+          backgroundSize: "320px 320px",
+        }}
+      />
 
-      {/* SCREEN 1: 6-SECOND SPLASH SCREEN */}
+      {/* SCREEN 1: CALM 6-SECOND SPLASH SCREEN */}
       {view === "splash" && (
-        <div className="splash-container">
-          <div className="brand-header">
+        <div
+          className="smooth-reveal"
+          style={{
+            position: "relative",
+            zIndex: 10,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "space-between",
+            width: "100%",
+            maxWidth: "380px",
+            minHeight: "86vh",
+            padding: "24px 0",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              fontSize: "14px",
+              fontWeight: 600,
+              letterSpacing: "0.28em",
+              color: "#e2e8f0",
+            }}
+          >
             <NovaStar size={18} color="#38bdf8" />
             <span>NOVA AI</span>
           </div>
 
-          <div className="splash-center">
-            <div className="orbit-stage">
-              <div className="orbit-1" />
-              <div className="orbit-2" />
-              <div className="emblem-diamond">
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              textAlign: "center",
+              margin: "auto 0",
+            }}
+          >
+            <div
+              style={{
+                position: "relative",
+                width: "240px",
+                height: "240px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                marginBottom: "24px",
+              }}
+            >
+              <div
+                className="orbit-1"
+                style={{
+                  position: "absolute",
+                  width: "240px",
+                  height: "130px",
+                  borderRadius: "50%",
+                  border: "1px solid rgba(56, 189, 248, 0.25)",
+                }}
+              />
+              <div
+                className="orbit-2"
+                style={{
+                  position: "absolute",
+                  width: "240px",
+                  height: "130px",
+                  borderRadius: "50%",
+                  border: "1px solid rgba(129, 140, 248, 0.25)",
+                }}
+              />
+              <div
+                className="emblem-diamond"
+                style={{
+                  position: "relative",
+                  width: "108px",
+                  height: "108px",
+                  borderRadius: "26px",
+                  border: "2px solid rgba(125, 211, 252, 0.85)",
+                  backgroundColor: "rgba(11, 29, 54, 0.85)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  transform: "rotate(45deg)",
+                }}
+              >
                 <div style={{ transform: "rotate(-45deg)", display: "flex" }}>
                   <NovaStar size={46} color="#7dd3fc" />
                 </div>
               </div>
             </div>
 
-            <h1 className="splash-title">Welcome to NOVA AI</h1>
-            <p className="splash-sub">
+            <h1
+              style={{
+                fontSize: "28px",
+                fontWeight: 700,
+                color: "#ffffff",
+                margin: "0 0 10px 0",
+                letterSpacing: "-0.02em",
+              }}
+            >
+              Welcome to NOVA AI
+            </h1>
+            <p
+              style={{
+                fontSize: "14px",
+                color: "#cbd5e1",
+                maxWidth: "260px",
+                lineHeight: 1.5,
+                margin: 0,
+              }}
+            >
               Your intelligent world of creation and innovation.
             </p>
           </div>
 
-          <p className="splash-slogan">THINK OF IT, BUILD IT HERE</p>
+          <p
+            style={{
+              fontSize: "13px",
+              fontWeight: 600,
+              textTransform: "uppercase",
+              letterSpacing: "0.2em",
+              color: "#7dd3fc",
+              textAlign: "center",
+              margin: 0,
+            }}
+          >
+            THINK OF IT, BUILD IT HERE
+          </p>
         </div>
       )}
 
       {/* SCREEN 2: SIGN IN / SIGN UP CARD */}
       {view === "auth" && (
-        <div className="auth-card">
-          <div className="auth-header">
+        <div
+          className="smooth-reveal"
+          style={{
+            position: "relative",
+            zIndex: 10,
+            width: "100%",
+            maxWidth: "380px",
+            borderRadius: "28px",
+            border: "1px solid rgba(255, 255, 255, 0.12)",
+            backgroundColor: "rgba(18, 25, 44, 0.88)",
+            backdropFilter: "blur(20px)",
+            padding: "32px 24px",
+            boxShadow: "0 20px 60px rgba(0, 0, 0, 0.75)",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              textAlign: "center",
+              marginBottom: "24px",
+            }}
+          >
             <NovaStar size={32} color="#38bdf8" />
-            <h2 className="auth-title">
+            <h2
+              style={{
+                fontSize: "24px",
+                fontWeight: 700,
+                color: "#ffffff",
+                margin: "12px 0 0 0",
+              }}
+            >
               {isSignUp ? "Create your account" : "Welcome back"}
             </h2>
-            <p className="auth-sub">
+            <p
+              style={{
+                fontSize: "13px",
+                color: "#94a3b8",
+                margin: "6px 0 0 0",
+              }}
+            >
               {isSignUp
                 ? "Start your journey with NOVA AI."
                 : "Sign in to continue to NOVA AI."}
@@ -510,23 +350,65 @@ export default function NovaAIExactMatch() {
 
           <form onSubmit={handleSubmit}>
             {isSignUp && (
-              <div className="form-group">
-                <label className="form-label">Full name</label>
+              <div style={{ marginBottom: "16px" }}>
+                <label
+                  style={{
+                    display: "block",
+                    fontSize: "12px",
+                    fontWeight: 500,
+                    color: "#cbd5e1",
+                    marginBottom: "6px",
+                  }}
+                >
+                  Full name
+                </label>
                 <input
                   type="text"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Enter your name"
-                  className="nova-input no-left-icon"
+                  style={{
+                    width: "100%",
+                    borderRadius: "12px",
+                    border: "1px solid rgba(255, 255, 255, 0.12)",
+                    backgroundColor: "#0a0f1d",
+                    padding: "12px 14px",
+                    fontSize: "13px",
+                    color: "#ffffff",
+                    outline: "none",
+                  }}
                 />
               </div>
             )}
 
-            <div className="form-group">
-              <label className="form-label">Email address</label>
-              <div className="input-wrap">
-                <span className="input-icon-left">
+            <div style={{ marginBottom: "16px" }}>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: "12px",
+                  fontWeight: 500,
+                  color: "#cbd5e1",
+                  marginBottom: "6px",
+                }}
+              >
+                Email address
+              </label>
+              <div
+                style={{
+                  position: "relative",
+                  display: "flex",
+                  alignItems: "center",
+                }}
+              >
+                <span
+                  style={{
+                    position: "absolute",
+                    left: "12px",
+                    color: "#94a3b8",
+                    display: "flex",
+                  }}
+                >
                   <User size={16} />
                 </span>
                 <input
@@ -536,19 +418,57 @@ export default function NovaAIExactMatch() {
                   value={email}
                   onChange={(e) => handleEmailChange(e.target.value)}
                   placeholder="you@example.com"
-                  className="nova-input"
+                  style={{
+                    width: "100%",
+                    borderRadius: "12px",
+                    border: "1px solid rgba(255, 255, 255, 0.12)",
+                    backgroundColor: "#0a0f1d",
+                    padding: "12px 38px",
+                    fontSize: "13px",
+                    color: "#ffffff",
+                    outline: "none",
+                  }}
                 />
                 {isSavedAccount && !isSignUp && (
-                  <span className="saved-badge">
+                  <span
+                    style={{
+                      position: "absolute",
+                      right: "12px",
+                      width: "18px",
+                      height: "18px",
+                      borderRadius: "50%",
+                      backgroundColor: "#38bdf8",
+                      color: "#050811",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
                     <Check size={11} strokeWidth={3} />
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="form-group">
-              <label className="form-label">Password</label>
-              <div className="input-wrap">
+            <div style={{ marginBottom: "16px" }}>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: "12px",
+                  fontWeight: 500,
+                  color: "#cbd5e1",
+                  marginBottom: "6px",
+                }}
+              >
+                Password
+              </label>
+              <div
+                style={{
+                  position: "relative",
+                  display: "flex",
+                  alignItems: "center",
+                }}
+              >
                 <input
                   type={showPassword ? "text" : "password"}
                   required
@@ -556,13 +476,31 @@ export default function NovaAIExactMatch() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="nova-input no-left-icon"
+                  style={{
+                    width: "100%",
+                    borderRadius: "12px",
+                    border: "1px solid rgba(255, 255, 255, 0.12)",
+                    backgroundColor: "#0a0f1d",
+                    padding: "12px 38px 12px 14px",
+                    fontSize: "13px",
+                    color: "#ffffff",
+                    outline: "none",
+                  }}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="input-icon-right"
+                  style={{
+                    position: "absolute",
+                    right: "12px",
+                    background: "none",
+                    border: "none",
+                    color: "#94a3b8",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                  }}
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -570,40 +508,128 @@ export default function NovaAIExactMatch() {
             </div>
 
             {!isSignUp && (
-              <div className="options-row">
-                <label className="toggle-label">
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  margin: "4px 0 18px 0",
+                }}
+              >
+                <label
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    fontSize: "11px",
+                    color: "#cbd5e1",
+                    cursor: "pointer",
+                  }}
+                >
                   <button
                     type="button"
                     role="switch"
                     aria-checked={rememberMe}
                     onClick={() => setRememberMe((prev) => !prev)}
-                    className={`switch-btn ${rememberMe ? "active" : ""}`}
+                    style={{
+                      position: "relative",
+                      width: "34px",
+                      height: "18px",
+                      borderRadius: "999px",
+                      border: "none",
+                      backgroundColor: rememberMe ? "#38bdf8" : "#334155",
+                      cursor: "pointer",
+                      transition: "background 0.2s",
+                    }}
                   >
-                    <span className="switch-knob" />
+                    <span
+                      style={{
+                        position: "absolute",
+                        top: "2px",
+                        left: "2px",
+                        width: "14px",
+                        height: "14px",
+                        borderRadius: "50%",
+                        backgroundColor: "#ffffff",
+                        transform: rememberMe
+                          ? "translateX(16px)"
+                          : "translateX(0px)",
+                        transition: "transform 0.2s",
+                      }}
+                    />
                   </button>
                   <span>Keep me signed in for 30 days</span>
                 </label>
 
-                <button type="button" className="link-btn">
+                <button
+                  type="button"
+                  style={{
+                    background: "none",
+                    border: "none",
+                    color: "#38bdf8",
+                    fontSize: "11px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
                   Forgot password?
                 </button>
               </div>
             )}
 
-            <button type="submit" className="primary-btn">
+            <button
+              type="submit"
+              style={{
+                position: "relative",
+                width: "100%",
+                border: "none",
+                borderRadius: "12px",
+                backgroundImage:
+                  "linear-gradient(90deg, #38bdf8 0%, #60a5fa 50%, #a78bfa 100%)",
+                padding: "13px 16px",
+                fontSize: "13px",
+                fontWeight: 700,
+                color: "#060b19",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                boxShadow: "0 8px 25px rgba(56, 189, 248, 0.25)",
+              }}
+            >
               <span>{isSignUp ? "Create account" : "Sign in"}</span>
-              <span className="primary-btn-arrow">
+              <span
+                style={{
+                  position: "absolute",
+                  right: "16px",
+                  display: "flex",
+                }}
+              >
                 <ArrowRight size={16} />
               </span>
             </button>
           </form>
 
-          <p className="switch-mode-text">
+          <p
+            style={{
+              marginTop: "16px",
+              textAlign: "center",
+              fontSize: "12px",
+              color: "#94a3b8",
+            }}
+          >
             {isSignUp ? "Already have an account?" : "Don't have an account?"}{" "}
             <button
               type="button"
               onClick={() => setIsSignUp((prev) => !prev)}
-              className="link-btn"
+              style={{
+                background: "none",
+                border: "none",
+                color: "#38bdf8",
+                fontSize: "12px",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
             >
               {isSignUp ? "Sign in" : "Create account"}
             </button>
@@ -612,7 +638,22 @@ export default function NovaAIExactMatch() {
           <button
             type="button"
             onClick={() => completeSignIn(email || "user@gmail.com")}
-            className="google-btn"
+            style={{
+              marginTop: "16px",
+              width: "100%",
+              borderRadius: "12px",
+              border: "1px solid rgba(255, 255, 255, 0.12)",
+              backgroundColor: "#0a0f1d",
+              padding: "12px",
+              fontSize: "13px",
+              fontWeight: 500,
+              color: "#e2e8f0",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "10px",
+            }}
           >
             <GoogleG />
             <span>Sign in with Google</span>
@@ -622,7 +663,10 @@ export default function NovaAIExactMatch() {
 
       {/* SCREEN 3: SIGNED-IN WORKSPACE */}
       {view === "dashboard" && (
-        <div style={{ position: "relative", zIndex: 10, textAlign: "center" }}>
+        <div
+          className="smooth-reveal"
+          style={{ position: "relative", zIndex: 10, textAlign: "center" }}
+        >
           <NovaStar size={40} color="#38bdf8" />
           <h2 style={{ fontSize: "20px", fontWeight: 700, marginTop: "12px" }}>
             Welcome to NOVA AI
@@ -654,14 +698,20 @@ export default function NovaAIExactMatch() {
   );
 }
 
-function NovaStar({ size = 24, color = "#38bdf8" }: { size?: number; color?: string }) {
+function NovaStar({
+  size = 24,
+  color = "#38bdf8",
+}: {
+  size?: number;
+  color?: string;
+}) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
       fill={color}
-      style={{ display: "block", flexShrink: 0 }}
+      style={{ display: "block", flexShrink: 0, margin: "0 auto" }}
     >
       <path d="M12 1.5L14.6 9.4L22.5 12L14.6 14.6L12 22.5L9.4 14.6L1.5 12L9.4 9.4L12 1.5Z" />
     </svg>
