@@ -1,0 +1,15 @@
+
+const express = require("express");
+
+const router = express.Router();
+
+// NOVA AI authentication service status
+router.get("/status", (req, res) => {
+  res.json({
+    service: "NOVA AI Authentication",
+    status: "ready_for_setup",
+    message: "Authentication routes are prepared."
+  });
+});
+
+module.exports = router;
