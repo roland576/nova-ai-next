@@ -1,0 +1,483 @@
+
+'use client';
+
+import React, { useState } from 'react';
+
+export type ProductionStatus =
+  | 'not-started'
+  | 'preparing'
+  | 'generating'
+  | 'completed'
+  | 'error';
+
+export interface ProductionTask {
+  id: string;
+  title: string;
+  description: string;
+  completed: boolean;
+}
+
+interface MovieProductionProps {
+  movieTitle: string;
+  tasks?: ProductionTask[];
+  onTasksChange?: (tasks: ProductionTask[]) => void;
+  status?: ProductionStatus;
+  progress?: number;
+  onStartProduction?: () => void;
+  onCancelProduction?: () => void;
+  errorMessage?: string;
+}
+
+const defaultTasks: ProductionTask[] = [
+  {
+    id: 'script',
+    title: 'Story and script',
+    description: 'Prepare the movie storyline and script.',
+    completed: false,
+  },
+  {
+    id: 'characters',
+    title: 'Characters',
+    description: 'Confirm the selected fictional characters.',
+    completed: false,
+  },
+  {
+    id: 'scenes',
+    title: 'Scenes and backgrounds',
+    description: 'Prepare the selected movie environments.',
+    completed: false,
+  },
+  {
+    id: 'music',
+    title: 'Music and sound',
+    description: 'Confirm music, sound effects and voiceovers.',
+    completed: false,
+  },
+  {
+    id: 'media',
+    title: 'Uploaded media',
+    description: 'Review uploaded images, videos and documents.',
+    completed: false,
+  },
+  {
+    id: 'settings',
+    title: 'Movie settings',
+    description: 'Confirm duration, quality and aspect ratio.',
+    completed: false,
+  },
+];
+
+export default function MovieProduction({
+  movieTitle,
+  tasks,
+  onTasksChange,
+  status = 'not-started',
+  progress = 0,
+  onStartProduction,
+  onCancelProduction,
+  errorMessage,
+}: MovieProductionProps) {
+  const [localTasks, setLocalTasks] =
+    useState<ProductionTask[]>(defaultTasks);
+
+  const currentTasks = tasks ?? localTasks;
+
+  const updateTasks = (updated: ProductionTask[]) => {
+    if (onTasksChange) {
+      onTasksChange(updated);
+    } else {
+      setLocalTasks(updated);
+    }
+  };
+
+  const completedCount = currentTasks.filter(
+    (task) => task.completed
+  ).length;
+
+  const allTasksCompleted =
+    currentTasks.length > 0 &&
+    completedCount === currentTasks.length;
+
+  const safeProgress = Math.max(
+    0,
+    Math.min(100, progress)
+  );
+
+  const statusLabels: Record<ProductionStatus, string> = {
+    'not-started': 'Not started',
+    preparing: 'Preparing',
+    generating: 'Generating',
+    completed: 'Completed',
+    error: 'Error',
+  };
+
+  const statusColors: Record<ProductionStatus, string> = {
+    'not-started': '#94a3b8',
+    preparing: '#fbbf24',
+    generating: '#60a5fa',
+    completed: '#34d399',
+    error: '#f87171',
+  };
+
+  const statusDescriptions: Record<ProductionStatus, string> = {
+    'not-started': 'Your movie is waiting for production.',
+    preparing: 'Your production setup is being prepared.',
+    generating: 'Your movie generation process is running.',
+    completed: 'Production has been marked as completed.',
+    error: 'Production encountered a problem.',
+  };
+
+  const isRunning =
+    status === 'preparing' || status === 'generating';
+
+  return (
+    <section
+      style={{
+        background: '#0f172a',
+        color: '#f8fafc',
+        border: '1px solid #263449',
+        borderRadius: 16,
+        padding: 20,
+        width: '100%',
+      }}
+    >
+      <div style={{ marginBottom: 22 }}>
+        <h2 style={{ fontSize: 21, fontWeight: 700 }}>
+          Movie Production
+        </h2>
+
+        <p
+          style={{
+            color: '#94a3b8',
+            fontSize: 13,
+            marginTop: 6,
+          }}
+        >
+          Prepare your project before starting movie production.
+        </p>
+      </div>
+
+      <div
+        style={{
+          background: '#172033',
+          padding: 16,
+          borderRadius: 12,
+          marginBottom: 20,
+        }}
+      >
+        <p
+          style={{
+            fontSize: 11,
+            color: '#94a3b8',
+            marginBottom: 6,
+          }}
+        >
+          CURRENT PROJECT
+        </p>
+
+        <h3 style={{ fontSize: 18, fontWeight: 700 }}>
+          {movieTitle || 'Untitled Movie'}
+        </h3>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            marginTop: 12,
+          }}
+        >
+          <span
+            style={{
+              width: 9,
+              height: 9,
+              borderRadius: '50%',
+              background: statusColors[status],
+            }}
+          />
+
+          <span
+            style={{
+              color: statusColors[status],
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
+            {statusLabels[status]}
+          </span>
+        </div>
+
+        <p
+          style={{
+            color: '#94a3b8',
+            fontSize: 12,
+            marginTop: 7,
+          }}
+        >
+          {statusDescriptions[status]}
+        </p>
+      </div>
+
+      <div style={{ marginBottom: 22 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            marginBottom: 10,
+          }}
+        >
+          <h3 style={{ fontSize: 15, fontWeight: 600 }}>
+            Production Checklist
+          </h3>
+
+          <span style={{ color: '#60a5fa', fontSize: 12 }}>
+            {completedCount}/{currentTasks.length} completed
+          </span>
+        </div>
+
+        <div
+          style={{
+            height: 7,
+            background: '#263449',
+            borderRadius: 10,
+            overflow: 'hidden',
+            marginBottom: 16,
+          }}
+        >
+          <div
+            style={{
+              height: '100%',
+              width: `${
+                currentTasks.length
+                  ? (completedCount / currentTasks.length) * 100
+                  : 0
+              }%`,
+              background: '#3b82f6',
+              transition: 'width 0.2s',
+            }}
+          />
+        </div>
+
+        <div style={{ display: 'grid', gap: 10 }}>
+          {currentTasks.map((task) => (
+            <label
+              key={task.id}
+              style={{
+                display: 'flex',
+                gap: 12,
+                alignItems: 'flex-start',
+                background: '#172033',
+                borderRadius: 10,
+                padding: 13,
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={task.completed}
+                disabled={isRunning}
+                onChange={(event) => {
+                  updateTasks(
+                    currentTasks.map((item) =>
+                      item.id === task.id
+                        ? {
+                            ...item,
+                            completed: event.target.checked,
+                          }
+                        : item
+                    )
+                  );
+                }}
+                style={{
+                  width: 17,
+                  height: 17,
+                  marginTop: 2,
+                  accentColor: '#3b82f6',
+                }}
+              />
+
+              <div>
+                <strong
+                  style={{
+                    fontSize: 13,
+                    textDecoration: task.completed
+                      ? 'line-through'
+                      : 'none',
+                    color: task.completed
+                      ? '#94a3b8'
+                      : '#f8fafc',
+                  }}
+                >
+                  {task.title}
+                </strong>
+
+                <p
+                  style={{
+                    color: '#94a3b8',
+                    fontSize: 11,
+                    marginTop: 4,
+                  }}
+                >
+                  {task.description}
+                </p>
+              </div>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div
+        style={{
+          background: '#172033',
+          padding: 16,
+          borderRadius: 12,
+          marginBottom: 20,
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            marginBottom: 10,
+          }}
+        >
+          <h3 style={{ fontSize: 14, fontWeight: 600 }}>
+            Generation Progress
+          </h3>
+
+          <strong style={{ color: '#60a5fa', fontSize: 13 }}>
+            {safeProgress}%
+          </strong>
+        </div>
+
+        <div
+          style={{
+            height: 10,
+            background: '#334155',
+            borderRadius: 10,
+            overflow: 'hidden',
+          }}
+        >
+          <div
+            style={{
+              height: '100%',
+              width: `${safeProgress}%`,
+              background: '#3b82f6',
+              borderRadius: 10,
+              transition: 'width 0.3s',
+            }}
+          />
+        </div>
+
+        <p
+          style={{
+            color: '#94a3b8',
+            fontSize: 11,
+            marginTop: 9,
+          }}
+        >
+          Progress will update when the production engine is connected.
+        </p>
+      </div>
+
+      {status === 'error' && (
+        <div
+          style={{
+            background: '#451a1a',
+            border: '1px solid #991b1b',
+            borderRadius: 10,
+            padding: 13,
+            marginBottom: 18,
+            color: '#fecaca',
+            fontSize: 13,
+          }}
+        >
+          {errorMessage || 'An unexpected production error occurred.'}
+        </div>
+      )}
+
+      {status === 'completed' && (
+        <div
+          style={{
+            background: '#064e3b',
+            borderRadius: 10,
+            padding: 13,
+            marginBottom: 18,
+            color: '#d1fae5',
+            fontSize: 13,
+          }}
+        >
+          Production marked as completed. Connect the preview and export
+          system to access the finished movie.
+        </div>
+      )}
+
+      <div
+        style={{
+          display: 'flex',
+          gap: 10,
+          flexWrap: 'wrap',
+        }}
+      >
+        <button
+          type="button"
+          disabled={!allTasksCompleted || isRunning || status === 'completed'}
+          onClick={onStartProduction}
+          style={{
+            flex: 1,
+            minWidth: 150,
+            padding: 13,
+            borderRadius: 9,
+            border: 'none',
+            background:
+              !allTasksCompleted || isRunning || status === 'completed'
+                ? '#334155'
+                : '#2563eb',
+            color: 'white',
+            fontWeight: 600,
+            cursor:
+              !allTasksCompleted || isRunning || status === 'completed'
+                ? 'not-allowed'
+                : 'pointer',
+          }}
+        >
+          {status === 'completed'
+            ? 'Production Completed'
+            : isRunning
+              ? 'Production Running...'
+              : 'Start Production'}
+        </button>
+
+        {isRunning && (
+          <button
+            type="button"
+            onClick={onCancelProduction}
+            style={{
+              padding: 13,
+              borderRadius: 9,
+              border: '1px solid #991b1b',
+              background: '#7f1d1d',
+              color: 'white',
+              cursor: 'pointer',
+            }}
+          >
+            Cancel
+          </button>
+        )}
+      </div>
+
+      <p
+        style={{
+          color: '#64748b',
+          fontSize: 11,
+          marginTop: 15,
+          lineHeight: 1.6,
+        }}
+      >
+        This is the production interface. Actual AI movie generation,
+        rendering, storage and export will require backend services and
+        connected AI providers.
+      </p>
+    </section>
+  );
+}
