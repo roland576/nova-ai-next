@@ -1,0 +1,476 @@
+
+'use client';
+
+import React, { useState } from 'react';
+
+export interface MovieTimelineScene {
+  id: string;
+  title: string;
+  duration: number;
+  transition: string;
+}
+
+interface MovieTimelineProps {
+  scenes: MovieTimelineScene[];
+  onScenesChange: (scenes: MovieTimelineScene[]) => void;
+}
+
+export default function MovieTimeline({
+  scenes,
+  onScenesChange,
+}: MovieTimelineProps) {
+  const [selectedScene, setSelectedScene] = useState<string | null>(
+    scenes[0]?.id ?? null
+  );
+
+  const [playhead, setPlayhead] = useState(0);
+
+  const totalDuration = scenes.reduce(
+    (total, scene) => total + scene.duration,
+    0
+  );
+
+  const selected = scenes.find(
+    (scene) => scene.id === selectedScene
+  );
+
+  const addScene = () => {
+    const newScene: MovieTimelineScene = {
+      id: `scene-${Date.now()}`,
+      title: `Scene ${scenes.length + 1}`,
+      duration: 10,
+      transition: 'Fade',
+    };
+
+    onScenesChange([...scenes, newScene]);
+    setSelectedScene(newScene.id);
+  };
+
+  const duplicateScene = (id: string) => {
+    const index = scenes.findIndex((scene) => scene.id === id);
+    if (index === -1) return;
+
+    const original = scenes[index];
+
+    const duplicate: MovieTimelineScene = {
+      ...original,
+      id: `scene-${Date.now()}`,
+      title: `${original.title} Copy`,
+    };
+
+    const updated = [...scenes];
+    updated.splice(index + 1, 0, duplicate);
+
+    onScenesChange(updated);
+    setSelectedScene(duplicate.id);
+  };
+
+  const deleteScene = (id: string) => {
+    const updated = scenes.filter((scene) => scene.id !== id);
+    onScenesChange(updated);
+
+    if (selectedScene === id) {
+      setSelectedScene(updated[0]?.id ?? null);
+    }
+  };
+
+  const updateScene = (
+    id: string,
+    changes: Partial<MovieTimelineScene>
+  ) => {
+    onScenesChange(
+      scenes.map((scene) =>
+        scene.id === id ? { ...scene, ...changes } : scene
+      )
+    );
+  };
+
+  const moveScene = (from: number, to: number) => {
+    if (
+      from < 0 ||
+      to < 0 ||
+      from >= scenes.length ||
+      to >= scenes.length ||
+      from === to
+    ) {
+      return;
+    }
+
+    const updated = [...scenes];
+    const [moved] = updated.splice(from, 1);
+    updated.splice(to, 0, moved);
+
+    onScenesChange(updated);
+  };
+
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+
+  const trackStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 58,
+    padding: 10,
+    borderRadius: 10,
+    background: '#172033',
+    overflowX: 'auto',
+  };
+
+  const buttonStyle: React.CSSProperties = {
+    padding: '8px 12px',
+    borderRadius: 8,
+    border: '1px solid #334155',
+    background: '#1e293b',
+    color: '#e2e8f0',
+    cursor: 'pointer',
+  };
+
+  return (
+    <section
+      style={{
+        background: '#0f172a',
+        color: '#f8fafc',
+        padding: 20,
+        borderRadius: 16,
+        border: '1px solid #263449',
+        width: '100%',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 12,
+        }}
+      >
+        <div>
+          <h2 style={{ fontSize: 20, fontWeight: 700 }}>
+            Movie Timeline
+          </h2>
+          <p style={{ color: '#94a3b8', fontSize: 13 }}>
+            Arrange and manage your movie scenes.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={addScene}
+          style={{
+            ...buttonStyle,
+            background: '#2563eb',
+            border: 'none',
+          }}
+        >
+          + Add Scene
+        </button>
+      </div>
+
+      <div
+        style={{
+          display: 'flex',
+          gap: 20,
+          flexWrap: 'wrap',
+          margin: '20px 0',
+        }}
+      >
+        <div>
+          <p style={{ color: '#94a3b8', fontSize: 12 }}>
+            TOTAL SCENES
+          </p>
+          <strong>{scenes.length}</strong>
+        </div>
+
+        <div>
+          <p style={{ color: '#94a3b8', fontSize: 12 }}>
+            TOTAL DURATION
+          </p>
+          <strong>{totalDuration} seconds</strong>
+        </div>
+
+        <div>
+          <p style={{ color: '#94a3b8', fontSize: 12 }}>
+            SELECTED SCENE
+          </p>
+          <strong>{selected?.title ?? 'None'}</strong>
+        </div>
+      </div>
+
+      <div style={{ marginBottom: 22 }}>
+        <h3 style={{ fontSize: 14, marginBottom: 10 }}>
+          VIDEO / SCENE TRACK
+        </h3>
+
+        <div style={trackStyle}>
+          {scenes.length === 0 && (
+            <p style={{ color: '#94a3b8', fontSize: 13 }}>
+              No scenes yet. Select Add Scene to begin.
+            </p>
+          )}
+
+          {scenes.map((scene, index) => (
+            <div
+              key={scene.id}
+              draggable
+              onDragStart={() => setDraggedIndex(index)}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={() => {
+                if (draggedIndex !== null) {
+                  moveScene(draggedIndex, index);
+                }
+                setDraggedIndex(null);
+              }}
+              onDragEnd={() => setDraggedIndex(null)}
+              onClick={() => setSelectedScene(scene.id)}
+              style={{
+                minWidth: 125,
+                padding: 12,
+                borderRadius: 9,
+                cursor: 'grab',
+                background:
+                  selectedScene === scene.id
+                    ? '#4338ca'
+                    : '#263449',
+                border:
+                  selectedScene === scene.id
+                    ? '2px solid #818cf8'
+                    : '1px solid #475569',
+              }}
+            >
+              <strong style={{ fontSize: 13 }}>
+                {scene.title}
+              </strong>
+              <p
+                style={{
+                  fontSize: 11,
+                  color: '#cbd5e1',
+                  marginTop: 6,
+                }}
+              >
+                {scene.duration} sec
+              </p>
+              <p
+                style={{
+                  fontSize: 10,
+                  color: '#a5b4fc',
+                  marginTop: 4,
+                }}
+              >
+                {scene.transition}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <p style={{ color: '#94a3b8', fontSize: 11, marginTop: 7 }}>
+          Drag scene cards to change their order.
+        </p>
+      </div>
+
+      <div style={{ marginBottom: 20 }}>
+        <h3 style={{ fontSize: 14, marginBottom: 10 }}>
+          AUDIO TRACK
+        </h3>
+        <div style={trackStyle}>
+          <div
+            style={{
+              minWidth: 220,
+              padding: 12,
+              borderRadius: 8,
+              background: '#065f46',
+              color: '#d1fae5',
+              fontSize: 12,
+            }}
+          >
+            Music track area
+          </div>
+        </div>
+      </div>
+
+      <div style={{ marginBottom: 22 }}>
+        <h3 style={{ fontSize: 14, marginBottom: 10 }}>
+          VOICEOVER TRACK
+        </h3>
+        <div style={trackStyle}>
+          <div
+            style={{
+              minWidth: 220,
+              padding: 12,
+              borderRadius: 8,
+              background: '#713f12',
+              color: '#fef3c7',
+              fontSize: 12,
+            }}
+          >
+            Narration and voiceover area
+          </div>
+        </div>
+      </div>
+
+      <div
+        style={{
+          background: '#172033',
+          borderRadius: 12,
+          padding: 16,
+        }}
+      >
+        <h3 style={{ fontSize: 15, marginBottom: 12 }}>
+          Scene Editor
+        </h3>
+
+        {selected ? (
+          <>
+            <label style={{ display: 'block', fontSize: 12 }}>
+              Scene title
+            </label>
+            <input
+              value={selected.title}
+              onChange={(event) =>
+                updateScene(selected.id, {
+                  title: event.target.value,
+                })
+              }
+              style={{
+                width: '100%',
+                padding: 10,
+                margin: '6px 0 14px',
+                borderRadius: 7,
+                background: '#0f172a',
+                border: '1px solid #475569',
+                color: 'white',
+              }}
+            />
+
+            <label style={{ display: 'block', fontSize: 12 }}>
+              Duration (seconds)
+            </label>
+            <input
+              type="number"
+              min="1"
+              max="600"
+              value={selected.duration}
+              onChange={(event) =>
+                updateScene(selected.id, {
+                  duration: Math.max(
+                    1,
+                    Math.min(600, Number(event.target.value) || 1)
+                  ),
+                })
+              }
+              style={{
+                width: '100%',
+                padding: 10,
+                margin: '6px 0 14px',
+                borderRadius: 7,
+                background: '#0f172a',
+                border: '1px solid #475569',
+                color: 'white',
+              }}
+            />
+
+            <label style={{ display: 'block', fontSize: 12 }}>
+              Scene transition
+            </label>
+            <select
+              value={selected.transition}
+              onChange={(event) =>
+                updateScene(selected.id, {
+                  transition: event.target.value,
+                })
+              }
+              style={{
+                width: '100%',
+                padding: 10,
+                margin: '6px 0 14px',
+                borderRadius: 7,
+                background: '#0f172a',
+                border: '1px solid #475569',
+                color: 'white',
+              }}
+            >
+              <option>Fade</option>
+              <option>Cut</option>
+              <option>Dissolve</option>
+              <option>Slide</option>
+              <option>Zoom</option>
+              <option>Wipe</option>
+            </select>
+
+            <div
+              style={{
+                display: 'flex',
+                gap: 8,
+                flexWrap: 'wrap',
+              }}
+            >
+              <button
+                type="button"
+                style={buttonStyle}
+                onClick={() => duplicateScene(selected.id)}
+              >
+                Duplicate
+              </button>
+
+              <button
+                type="button"
+                style={{
+                  ...buttonStyle,
+                  background: '#991b1b',
+                  border: 'none',
+                }}
+                onClick={() => deleteScene(selected.id)}
+              >
+                Delete Scene
+              </button>
+            </div>
+          </>
+        ) : (
+          <p style={{ color: '#94a3b8', fontSize: 13 }}>
+            Add or select a scene to edit its settings.
+          </p>
+        )}
+      </div>
+
+      <div
+        style={{
+          marginTop: 20,
+          padding: 14,
+          borderRadius: 10,
+          background: '#172033',
+        }}
+      >
+        <h3 style={{ fontSize: 14, marginBottom: 8 }}>
+          Timeline Playhead
+        </h3>
+
+        <input
+          type="range"
+          min="0"
+          max={Math.max(totalDuration, 1)}
+          value={Math.min(playhead, totalDuration)}
+          onChange={(event) =>
+            setPlayhead(Number(event.target.value))
+          }
+          style={{ width: '100%' }}
+        />
+
+        <p style={{ color: '#94a3b8', fontSize: 12 }}>
+          Position: {Math.min(playhead, totalDuration)} / {totalDuration} seconds
+        </p>
+      </div>
+
+      <p
+        style={{
+          color: '#64748b',
+          fontSize: 11,
+          marginTop: 15,
+        }}
+      >
+        Timeline editing interface only. Actual video, music and
+        voiceover processing will be connected to the production
+        engine later.
+      </p>
+    </section>
+  );
+}
