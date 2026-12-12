@@ -4,17 +4,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Menu, X, Plus, Mic, AudioLines, Sparkles, PenSquare,
-  MoreVertical, Image, Library, SlidersHorizontal, Folder,
-  Radio, Compass, History, User, Settings, Music, Film,
-  Code2, BookOpen, CheckCircle2, Share2, Pin, Lock,
-  FolderPlus, FileUp, Search, Smartphone, Archive, Trash2,
-  ArrowUp, Crown, ChevronRight, Volume2, VolumeX, Square
+  MoreVertical, Folder, Music, Film, Code2, BookOpen,
+  CheckCircle2, Share2, Pin, Lock, FolderPlus, FileUp,
+  Search, Smartphone, Archive, Trash2, ArrowUp,
+  ChevronRight, Volume2, VolumeX, Square
 } from 'lucide-react';
+
 import MainMenu from './components/MainMenu';
+
 type Panel = 'menu' | 'studios' | 'options' | null;
 
 type SpeechRecognitionResultEvent = {
-  resultIndex: number;
   results: ArrayLike<ArrayLike<{ transcript: string }>>;
 };
 
@@ -42,24 +42,29 @@ export default function NovaDashboard() {
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [lastResponse, setLastResponse] = useState('');
+  const [lastQuestion, setLastQuestion] = useState('');
   const [voiceMode, setVoiceMode] = useState(false);
 
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    return () => {
-      recognitionRef.current?.abort();
+  const studioItems = [
+    { label: 'Music studio', icon: Music, description: 'Create music and audio' },
+    { label: 'Movie studio', icon: Film, description: 'Create videos and films' },
+    { label: 'Development centre', icon: Code2, description: 'Build apps and software' },
+    { label: 'Author centre', icon: BookOpen, description: 'Write and develop content' },
+  ];
 
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-
-      if (noticeTimerRef.current) {
-        clearTimeout(noticeTimerRef.current);
-      }
-    };
-  }, []);
+  const optionItems = [
+    { label: 'Share', icon: Share2 },
+    { label: 'Pin', icon: Pin },
+    { label: 'Lock chat', icon: Lock },
+    { label: 'Add to project', icon: FolderPlus },
+    { label: 'Uploaded files', icon: FileUp },
+    { label: 'Find in chat', icon: Search },
+    { label: 'Add to home', icon: Smartphone },
+    { label: 'Archive', icon: Archive },
+  ];
 
   const showNotice = (message: string) => {
     setNotice(message);
@@ -68,8 +73,12 @@ export default function NovaDashboard() {
       clearTimeout(noticeTimerRef.current);
     }
 
-    noticeTimerRef.current = setTimeout(() => setNotice(''), 3000);
+    noticeTimerRef.current = setTimeout(() => {
+      setNotice('');
+    }, 3500);
   };
+
+  const closePanel = () => setPanel(null);
 
   const openPanel = (name: Panel) => {
     setPanel(current => current === name ? null : name);
@@ -78,74 +87,6 @@ export default function NovaDashboard() {
   const stopListening = () => {
     recognitionRef.current?.stop();
     setIsListening(false);
-  };
-
-  const startListening = () => {
-    if (typeof window === 'undefined') return;
-
-    if (isListening) {
-      stopListening();
-      return;
-    }
-
-    const speechWindow = window as SpeechWindow;
-
-    const SpeechAPI =
-      speechWindow.SpeechRecognition ||
-      speechWindow.webkitSpeechRecognition;
-
-    if (!SpeechAPI) {
-      showNotice('Speech recognition is not supported in this browser. Try Chrome.');
-      return;
-    }
-
-    try {
-      const recognition = new SpeechAPI();
-      const basePrompt = promptText.trim();
-
-      recognition.lang = 'en-US';
-      recognition.continuous = false;
-      recognition.interimResults = true;
-
-      recognition.onresult = (event) => {
-        let transcript = '';
-
-        for (let i = 0; i < event.results.length; i++) {
-          transcript += event.results[i][0].transcript;
-        }
-
-        const fullTranscript = transcript.trim();
-
-        setPromptText(
-          basePrompt
-            ? `${basePrompt} ${fullTranscript}`
-            : fullTranscript
-        );
-      };
-
-      recognition.onerror = (event) => {
-        setIsListening(false);
-
-        if (event.error === 'not-allowed') {
-          showNotice('Microphone permission denied. Allow microphone access in your browser.');
-        } else {
-          showNotice('Voice recognition stopped. Please try again.');
-        }
-      };
-
-      recognition.onend = () => {
-        setIsListening(false);
-      };
-
-      recognitionRef.current = recognition;
-      recognition.start();
-
-      setIsListening(true);
-      showNotice('Listening... speak now.');
-    } catch {
-      setIsListening(false);
-      showNotice('Could not start the microphone. Please try again.');
-    }
   };
 
   const stopSpeaking = () => {
@@ -164,11 +105,11 @@ export default function NovaDashboard() {
       typeof window === 'undefined' ||
       !('speechSynthesis' in window)
     ) {
-      showNotice('Speech playback is not supported in this browser.');
+      showNotice('Audio playback is not supported in this browser.');
       return;
     }
 
-    stopSpeaking();
+    window.speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(response);
 
@@ -183,27 +124,98 @@ export default function NovaDashboard() {
     window.speechSynthesis.speak(utterance);
   };
 
+  const startListening = () => {
+    if (typeof window === 'undefined') return;
+
+    if (isListening) {
+      stopListening();
+      return;
+    }
+
+    const speechWindow = window as SpeechWindow;
+
+    const SpeechAPI =
+      speechWindow.SpeechRecognition ||
+      speechWindow.webkitSpeechRecognition;
+
+    if (!SpeechAPI) {
+      showNotice('Voice input is not supported here. Try Chrome.');
+      return;
+    }
+
+    try {
+      const recognition = new SpeechAPI();
+      const basePrompt = promptText.trim();
+
+      recognition.lang = 'en-US';
+      recognition.continuous = false;
+      recognition.interimResults = true;
+
+      recognition.onresult = (event) => {
+        let transcript = '';
+
+        for (let i = 0; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+
+        const spokenText = transcript.trim();
+
+        setPromptText(
+          basePrompt
+            ? `${basePrompt} ${spokenText}`
+            : spokenText
+        );
+      };
+
+      recognition.onerror = (event) => {
+        setIsListening(false);
+
+        if (event.error === 'not-allowed') {
+          showNotice('Microphone permission was denied.');
+        } else {
+          showNotice('Voice input stopped. Please try again.');
+        }
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+
+      setIsListening(true);
+      showNotice('Listening. Speak your request.');
+    } catch {
+      setIsListening(false);
+      showNotice('Could not start voice input. Please try again.');
+    }
+  };
+
   const sendPrompt = () => {
     const message = promptText.trim();
 
-    if (!message) return;
+    if (!message) {
+      showNotice('Type or speak a message first.');
+      return;
+    }
 
     stopListening();
     stopSpeaking();
 
+    setLastQuestion(message);
+
     const demoResponse =
-      'This is a NOVA AI demonstration response. Your message has been received by the dashboard interface. Connect an AI model through the backend to generate real answers.';
+      `Your message has been received:\n\n"${message}"\n\nNOVA AI is currently running in demonstration mode. Connect an AI model through the backend to receive real AI-generated answers.`;
 
     setLastResponse(demoResponse);
     setPromptText('');
 
+    showNotice('Message submitted to the NOVA dashboard.');
+
     if (voiceMode) {
       speakResponse(demoResponse);
     }
-
-    showNotice(
-      'Demo message submitted. Real AI connection is coming in the integration stage.'
-    );
   };
 
   const startNewChat = () => {
@@ -212,51 +224,51 @@ export default function NovaDashboard() {
 
     setPromptText('');
     setLastResponse('');
+    setLastQuestion('');
     setPanel(null);
 
-    showNotice('New chat started.');
+    showNotice('A new chat has been started.');
   };
 
-  const menuItems = [
-    { label: 'Images', icon: Image },
-    { label: 'Library', icon: Library, badge: 'Plans' },
-    { label: 'Customize', icon: SlidersHorizontal },
-    { label: 'Projects', icon: Folder },
-    { label: 'Remote', icon: Radio },
-    { label: 'Explore', icon: Compass },
-    { label: 'Chat history', icon: History },
-  ];
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setPanel(null);
+      }
+    };
 
-  const studioItems = [
-    { label: 'Music studio', icon: Music },
-    { label: 'Movie studio', icon: Film },
-    { label: 'Development centre', icon: Code2 },
-    { label: 'Author centre', icon: BookOpen },
-  ];
+    window.addEventListener('keydown', handleKeyDown);
 
-  const optionItems = [
-    { label: 'Share', icon: Share2 },
-    { label: 'Pin', icon: Pin },
-    { label: 'Lock chat', icon: Lock },
-    { label: 'Add to project', icon: FolderPlus },
-    { label: 'Uploaded files', icon: FileUp },
-    { label: 'Find in chat', icon: Search },
-    { label: 'Add to home', icon: Smartphone },
-    { label: 'Archive', icon: Archive },
-  ];
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+
+      recognitionRef.current?.abort();
+      window.speechSynthesis?.cancel();
+
+      if (noticeTimerRef.current) {
+        clearTimeout(noticeTimerRef.current);
+      }
+    };
+  }, []);
 
   return (
     <main className="nova">
       <div className="space-bg" />
       <div className="glow glow-blue" />
       <div className="glow glow-purple" />
-      <div className="stars">✦　 ·　 ✧　　·　 ✦　　·　 ✧</div>
+
+      <div className="stars">
+        ✦　 ·　 ✧　　·　 ✦　　·　 ✧
+      </div>
+
+      {/* TOP NAVIGATION */}
 
       <header className="topbar">
         <button
+          type="button"
           className="icon-btn"
           onClick={() => openPanel('menu')}
-          aria-label="Open menu"
+          aria-label="Open main menu"
         >
           <Menu size={24} />
         </button>
@@ -268,25 +280,30 @@ export default function NovaDashboard() {
 
         <div className="top-actions">
           <button
+            type="button"
             className="icon-btn"
             onClick={startNewChat}
-            aria-label="New chat"
+            aria-label="Start new chat"
           >
             <PenSquare size={21} />
           </button>
 
           <button
+            type="button"
             className="icon-btn"
             onClick={() => openPanel('options')}
-            aria-label="Chat options"
+            aria-label="Open chat options"
           >
             <MoreVertical size={23} />
           </button>
         </div>
       </header>
 
+      {/* MAIN WORKSPACE */}
+
       <section className="workspace">
         <button
+          type="button"
           className="creative-trigger"
           onClick={() => openPanel('studios')}
         >
@@ -300,7 +317,12 @@ export default function NovaDashboard() {
             <div className="orbit orbit-one" />
             <div className="orbit orbit-two" />
             <div className="orbit orbit-three" />
+
             <div className="orb-core">✦</div>
+          </div>
+
+          <div className="hero-label">
+            YOUR INTELLIGENT WORKSPACE
           </div>
 
           <h1>
@@ -309,10 +331,14 @@ export default function NovaDashboard() {
             mind <span>we solve it.</span>
           </h1>
 
-          <p>Your ideas. Your vision. One intelligent workspace.</p>
+          <p>
+            Your ideas. Your vision.
+            One intelligent workspace.
+          </p>
 
           <div className="hero-actions">
             <button
+              type="button"
               className="create-button"
               onClick={() => openPanel('studios')}
             >
@@ -321,8 +347,12 @@ export default function NovaDashboard() {
             </button>
 
             <button
+              type="button"
               className="projects-button"
-              onClick={() => openPanel('menu')}
+              onClick={() => {
+                setPanel('menu');
+                showNotice('Choose Projects from the main menu.');
+              }}
             >
               <Folder size={18} />
               Projects
@@ -330,21 +360,24 @@ export default function NovaDashboard() {
           </div>
         </div>
 
+        {/* RESPONSE AREA */}
+
         {lastResponse && (
           <div className="response-card">
             <div className="response-header">
               <span className="response-badge">
-                <Sparkles size={14} /> NOVA AI Response
+                <Sparkles size={14} />
+                NOVA AI RESPONSE
               </span>
 
               <button
+                type="button"
                 className="speak-btn"
                 onClick={() =>
                   isSpeaking
                     ? stopSpeaking()
                     : speakResponse(lastResponse)
                 }
-                aria-label={isSpeaking ? 'Stop audio' : 'Read aloud'}
               >
                 {isSpeaking
                   ? <VolumeX size={16} />
@@ -354,61 +387,89 @@ export default function NovaDashboard() {
               </button>
             </div>
 
+            <div className="question-preview">
+              <span>Your message</span>
+              <p>{lastQuestion}</p>
+            </div>
+
             <p className="response-body">{lastResponse}</p>
           </div>
         )}
       </section>
 
+      {/* NOTIFICATION */}
+
       {notice && (
         <div className="toast-notice" role="status">
-          <CheckCircle2 size={16} />
+          <CheckCircle2 size={17} />
           <span>{notice}</span>
+
+          <button
+            type="button"
+            onClick={() => setNotice('')}
+            aria-label="Dismiss notification"
+          >
+            <X size={15} />
+          </button>
         </div>
       )}
+
+      {/* ASK NOVA INPUT */}
 
       <footer className="prompt-dock">
         <div className="prompt-box">
           <button
+            type="button"
             className="dock-icon"
-            onClick={() => showNotice('File upload picker coming in backend integration.')}
+            onClick={() =>
+              showNotice('File attachments will be enabled during backend integration.')
+            }
             aria-label="Add attachment"
           >
-            <Plus size={20} />
+            <Plus size={21} />
           </button>
 
           <input
             type="text"
             value={promptText}
-            onChange={(e) => setPromptText(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && sendPrompt()}
+            onChange={(event) => setPromptText(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                sendPrompt();
+              }
+            }}
             placeholder={
               isListening
                 ? 'Listening...'
                 : 'Ask NOVA AI anything...'
             }
-            aria-label="Prompt input"
+            aria-label="Ask NOVA AI"
           />
 
           <button
+            type="button"
             className={`dock-icon ${isListening ? 'active-mic' : ''}`}
             onClick={startListening}
-            aria-label={isListening ? 'Stop listening' : 'Voice input'}
+            aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
           >
             {isListening
-              ? <Square size={16} />
+              ? <Square size={17} />
               : <Mic size={20} />}
           </button>
 
           {promptText.trim() ? (
             <button
+              type="button"
               className="send-btn"
               onClick={sendPrompt}
-              aria-label="Send prompt"
+              aria-label="Send message"
             >
-              <ArrowUp size={18} />
+              <ArrowUp size={20} />
             </button>
           ) : (
             <button
+              type="button"
               className={`voice-mode-btn ${voiceMode ? 'voice-active' : ''}`}
               onClick={() => {
                 const nextMode = !voiceMode;
@@ -421,124 +482,70 @@ export default function NovaDashboard() {
 
                 showNotice(
                   nextMode
-                    ? 'Voice mode enabled. NOVA will read responses aloud.'
-                    : 'Voice mode turned off.'
+                    ? 'Voice responses enabled.'
+                    : 'Voice responses disabled.'
                 );
               }}
-              aria-label="Toggle voice mode"
+              aria-label="Toggle voice responses"
             >
-              <AudioLines size={19} />
+              <AudioLines size={20} />
             </button>
           )}
         </div>
+
+        <p className="dock-caption">
+          NOVA AI can make mistakes. Check important information.
+        </p>
       </footer>
+
+      {/* BACKDROP */}
 
       {panel && (
         <div
           className="backdrop"
-          onClick={() => setPanel(null)}
+          onClick={closePanel}
+          aria-hidden="true"
         />
       )}
 
+      {/* MAIN MENU */}
+
       {panel === 'menu' && (
-        <aside className="drawer drawer-left">
-          <div className="drawer-header">
-            <div className="brand">
-              <span className="brand-star">✦</span>
-              <span>NOVA AI</span>
-            </div>
+        <MainMenu
+          onClose={closePanel}
+          onSelect={(name) => {
+            closePanel();
 
-            <button
-              className="icon-btn"
-              onClick={() => setPanel(null)}
-              aria-label="Close menu"
-            >
-              <X size={22} />
-            </button>
-          </div>
-
-          <nav className="drawer-list">
-            {menuItems.map((item) => {
-              const Icon = item.icon;
-
-              return (
-                <button
-                  key={item.label}
-                  className="drawer-item"
-                  onClick={() => {
-                    setPanel(null);
-                    showNotice(`${item.label} selected. Feature integration pending.`);
-                  }}
-                >
-                  <Icon size={19} />
-                  <span className="item-label">{item.label}</span>
-                  {item.badge && (
-                    <span className="pill-badge">{item.badge}</span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="drawer-footer">
-            <button
-              className="upgrade-card"
-              onClick={() => {
-                setPanel(null);
-                showNotice('NOVA Pro plans preview.');
-              }}
-            >
-              <Crown size={18} />
-
-              <div>
-                <strong>Upgrade to NOVA Pro</strong>
-                <span>Unlock all Creative Studios</span>
-              </div>
-
-              <ChevronRight size={16} />
-            </button>
-
-            <div className="profile-row">
-              <div className="avatar">
-                <User size={18} />
-              </div>
-
-              <div className="profile-meta">
-                <strong>Workspace Member</strong>
-                <span>Free Plan</span>
-              </div>
-
-              <button
-                className="icon-btn"
-                onClick={() => {
-                  setPanel(null);
-                  showNotice('Settings selected. Feature integration pending.');
-                }}
-                aria-label="Settings"
-              >
-                <Settings size={19} />
-              </button>
-            </div>
-          </div>
-        </aside>
+            showNotice(
+              `${name} selected. Its full functionality will be connected in a later stage.`
+            );
+          }}
+        />
       )}
+
+      {/* CREATIVE STUDIOS */}
 
       {panel === 'studios' && (
         <aside className="sheet">
           <div className="drawer-header">
             <div className="sheet-title">
-              <Sparkles size={19} />
+              <Sparkles size={20} />
               <span>Creative Studios</span>
             </div>
 
             <button
+              type="button"
               className="icon-btn"
-              onClick={() => setPanel(null)}
+              onClick={closePanel}
               aria-label="Close studios"
             >
               <X size={22} />
             </button>
           </div>
+
+          <p className="sheet-description">
+            Choose a workspace to start creating.
+          </p>
 
           <div className="studio-grid">
             {studioItems.map((studio) => {
@@ -546,72 +553,105 @@ export default function NovaDashboard() {
 
               return (
                 <button
+                  type="button"
                   key={studio.label}
                   className="studio-card"
                   onClick={() => {
-                    setPanel(null);
-                    showNotice(`${studio.label} selected. Studio integration pending.`);
+                    closePanel();
+                    showNotice(
+                      `${studio.label} selected. Studio functionality is not connected yet.`
+                    );
                   }}
                 >
                   <div className="studio-icon">
-                    <Icon size={22} />
+                    <Icon size={23} />
                   </div>
 
-                  <span>{studio.label}</span>
-                  <ChevronRight size={16} className="studio-arrow" />
+                  <span className="studio-name">
+                    {studio.label}
+                  </span>
+
+                  <span className="studio-description">
+                    {studio.description}
+                  </span>
+
+                  <ChevronRight
+                    size={17}
+                    className="studio-arrow"
+                  />
                 </button>
               );
             })}
           </div>
+
+          <div className="sheet-bottom">
+            <span>More creative tools will be added.</span>
+          </div>
         </aside>
       )}
+
+      {/* CHAT OPTIONS */}
 
       {panel === 'options' && (
         <aside className="sheet">
           <div className="drawer-header">
-            <span className="sheet-title">Chat Options</span>
+            <div className="sheet-title">
+              Chat Options
+            </div>
 
             <button
+              type="button"
               className="icon-btn"
-              onClick={() => setPanel(null)}
+              onClick={closePanel}
               aria-label="Close options"
             >
               <X size={22} />
             </button>
           </div>
 
+          <p className="sheet-description">
+            Manage this conversation.
+          </p>
+
           <div className="drawer-list">
-            {optionItems.map((opt) => {
-              const Icon = opt.icon;
+            {optionItems.map((option) => {
+              const Icon = option.icon;
 
               return (
                 <button
-                  key={opt.label}
+                  type="button"
+                  key={option.label}
                   className="drawer-item"
                   onClick={() => {
-                    setPanel(null);
-                    showNotice(`${opt.label} selected. Feature integration pending.`);
+                    closePanel();
+
+                    showNotice(
+                      `${option.label} is awaiting its feature integration.`
+                    );
                   }}
                 >
-                  <Icon size={18} />
-                  <span className="item-label">{opt.label}</span>
+                  <Icon size={19} />
+                  <span className="item-label">
+                    {option.label}
+                  </span>
+                  <ChevronRight size={15} className="option-arrow" />
                 </button>
               );
             })}
 
             <button
+              type="button"
               className="drawer-item danger"
-              onClick={() => {
-                startNewChat();
-                showNotice('Chat cleared.');
-              }}
+              onClick={startNewChat}
             >
-              <Trash2 size={18} />
-              <span className="item-label">Delete chat</span>
+              <Trash2 size={19} />
+              <span className="item-label">Clear current chat</span>
             </button>
           </div>
         </aside>
       )}
+
+      {/* DASHBOARD STYLES */}
 
       <style jsx global>{`
         * {
@@ -620,60 +660,87 @@ export default function NovaDashboard() {
           padding: 0;
         }
 
+        html,
         body {
+          min-height: 100%;
           background: #060913;
           color: #f8fafc;
-          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          font-family: -apple-system, BlinkMacSystemFont,
+            'Segoe UI', Roboto, sans-serif;
           overflow-x: hidden;
+        }
+
+        button {
+          font: inherit;
+        }
+
+        button:focus-visible,
+        input:focus-visible {
+          outline: 2px solid #60a5fa;
+          outline-offset: 3px;
         }
 
         .nova {
           position: relative;
+          isolation: isolate;
           min-height: 100dvh;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
           overflow: hidden;
-          background: radial-gradient(circle at 50% 25%, #0f172a 0%, #060913 75%);
+          background:
+            radial-gradient(
+              circle at 50% 27%,
+              #111d38 0%,
+              #090e1c 48%,
+              #060913 80%
+            );
         }
 
         .space-bg {
           position: fixed;
           inset: 0;
+          z-index: -2;
           pointer-events: none;
-          background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+          background-image:
+            radial-gradient(
+              rgba(255,255,255,0.2) 1px,
+              transparent 1px
+            );
           background-size: 36px 36px;
-          opacity: 0.25;
+          opacity: 0.22;
         }
 
         .glow {
           position: fixed;
+          z-index: -1;
           width: 320px;
           height: 320px;
           border-radius: 50%;
-          filter: blur(95px);
+          filter: blur(100px);
           pointer-events: none;
-          opacity: 0.45;
+          opacity: 0.38;
         }
 
         .glow-blue {
           top: 12%;
-          left: -80px;
+          left: -100px;
           background: #2563eb;
         }
 
         .glow-purple {
           top: 22%;
-          right: -80px;
+          right: -100px;
           background: #7c3aed;
         }
 
         .stars {
-          position: fixed;
-          top: 72px;
+          position: absolute;
+          top: 75px;
+          left: 0;
           width: 100%;
           text-align: center;
-          color: rgba(196, 181, 253, 0.45);
+          color: rgba(196,181,253,0.4);
           font-size: 13px;
           letter-spacing: 6px;
           pointer-events: none;
@@ -685,120 +752,145 @@ export default function NovaDashboard() {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: 16px 18px;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-          backdrop-filter: blur(12px);
+          min-height: 66px;
+          padding: 12px 18px;
+          border-bottom: 1px solid rgba(255,255,255,0.07);
+          background: rgba(6,9,19,0.35);
+          backdrop-filter: blur(14px);
         }
 
         .brand {
           display: flex;
           align-items: center;
           gap: 8px;
-          font-weight: 700;
-          letter-spacing: 1.4px;
           font-size: 16px;
+          font-weight: 800;
+          letter-spacing: 1.5px;
         }
 
         .brand-star {
           color: #60a5fa;
-          font-size: 18px;
+          font-size: 20px;
+        }
+
+        .icon-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 9px;
+          border: none;
+          border-radius: 11px;
+          color: #e2e8f0;
+          background: transparent;
+          cursor: pointer;
+          transition: background 0.2s ease;
+        }
+
+        .icon-btn:hover {
+          background: rgba(255,255,255,0.09);
         }
 
         .top-actions {
           display: flex;
           align-items: center;
-          gap: 6px;
-        }
-
-        .icon-btn {
-          background: transparent;
-          border: none;
-          color: #e2e8f0;
-          padding: 8px;
-          border-radius: 10px;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .icon-btn:hover {
-          background: rgba(255, 255, 255, 0.08);
+          gap: 5px;
         }
 
         .workspace {
           position: relative;
-          z-index: 5;
+          z-index: 2;
           flex: 1;
+          width: 100%;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          padding: 20px 20px 110px;
+          gap: 26px;
+          padding: 35px 20px 155px;
           text-align: center;
-          gap: 24px;
         }
 
         .creative-trigger {
           display: inline-flex;
           align-items: center;
-          gap: 8px;
-          padding: 9px 18px;
+          gap: 9px;
+          padding: 10px 18px;
+          border: 1px solid rgba(147,197,253,0.3);
           border-radius: 999px;
-          border: 1px solid rgba(147, 197, 253, 0.3);
-          background: rgba(30, 41, 59, 0.65);
           color: #e0f2fe;
+          background: rgba(30,41,59,0.65);
           font-size: 14px;
-          font-weight: 500;
+          font-weight: 600;
           cursor: pointer;
-          backdrop-filter: blur(10px);
+          backdrop-filter: blur(12px);
+          transition: border 0.2s, transform 0.2s;
+        }
+
+        .creative-trigger:hover {
+          border-color: #60a5fa;
+          transform: translateY(-2px);
+        }
+
+        .arrow {
+          margin-left: 5px;
+          color: #93c5fd;
         }
 
         .hero {
           display: flex;
           flex-direction: column;
           align-items: center;
-          max-width: 440px;
+          width: 100%;
+          max-width: 540px;
         }
 
         .nova-orb {
           position: relative;
-          width: 132px;
-          height: 132px;
-          margin-bottom: 24px;
           display: flex;
           align-items: center;
           justify-content: center;
+          width: 148px;
+          height: 148px;
+          margin-bottom: 25px;
         }
 
         .orb-core {
-          width: 68px;
-          height: 68px;
-          border-radius: 50%;
-          background: radial-gradient(circle at 30% 30%, #93c5fd, #6366f1 55%, #3b0764);
-          box-shadow: 0 0 36px rgba(99, 102, 241, 0.75);
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 26px;
-          color: #ffffff;
+          width: 72px;
+          height: 72px;
+          border-radius: 50%;
+          color: white;
+          font-size: 29px;
+          background:
+            radial-gradient(
+              circle at 30% 30%,
+              #bfdbfe,
+              #6366f1 55%,
+              #3b0764
+            );
+          box-shadow:
+            0 0 28px rgba(99,102,241,0.8),
+            0 0 75px rgba(59,130,246,0.3);
+          animation: orbPulse 4s ease-in-out infinite;
         }
 
         .orbit {
           position: absolute;
+          border: 1px solid rgba(165,180,252,0.35);
           border-radius: 50%;
-          border: 1px solid rgba(165, 180, 252, 0.35);
           animation: spin 12s linear infinite;
         }
 
         .orbit-one {
-          inset: 6px;
+          inset: 7px;
           transform: rotateX(65deg) rotateY(20deg);
         }
 
         .orbit-two {
-          inset: 14px;
-          border-color: rgba(96, 165, 250, 0.45);
+          inset: 17px;
+          border-color: rgba(96,165,250,0.5);
           animation-duration: 9s;
           animation-direction: reverse;
         }
@@ -816,200 +908,273 @@ export default function NovaDashboard() {
           }
         }
 
-        .hero h1 {
-          font-size: 32px;
-          line-height: 1.2;
-          font-weight: 700;
+        @keyframes orbPulse {
+          0%, 100% {
+            transform: scale(1);
+          }
+          50% {
+            transform: scale(1.07);
+          }
+        }
+
+        .hero-label {
           margin-bottom: 12px;
+          color: #93c5fd;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 2.5px;
+        }
+
+        .hero h1 {
+          margin-bottom: 13px;
+          font-size: clamp(29px, 6vw, 45px);
+          line-height: 1.18;
+          font-weight: 800;
+          letter-spacing: -1.3px;
         }
 
         .hero h1 span {
           background: linear-gradient(90deg, #60a5fa, #a78bfa);
           -webkit-background-clip: text;
+          background-clip: text;
           -webkit-text-fill-color: transparent;
         }
 
-        .hero p {
+        .hero > p {
+          max-width: 360px;
+          margin-bottom: 26px;
           color: #94a3b8;
           font-size: 15px;
-          line-height: 1.5;
-          margin-bottom: 26px;
+          line-height: 1.6;
         }
 
         .hero-actions {
           display: flex;
-          gap: 12px;
           flex-wrap: wrap;
           justify-content: center;
+          gap: 12px;
         }
 
-        .create-button {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          padding: 12px 22px;
-          border-radius: 999px;
-          border: none;
-          background: linear-gradient(90deg, #3b82f6, #7c3aed);
-          color: #fff;
-          font-weight: 600;
-          font-size: 14px;
-          cursor: pointer;
-          box-shadow: 0 8px 24px rgba(124, 58, 237, 0.4);
-        }
-
+        .create-button,
         .projects-button {
           display: inline-flex;
           align-items: center;
-          gap: 8px;
+          justify-content: center;
+          gap: 9px;
+          min-height: 44px;
           padding: 12px 20px;
           border-radius: 999px;
-          border: 1px solid rgba(255, 255, 255, 0.16);
-          background: rgba(15, 23, 42, 0.75);
-          color: #f1f5f9;
-          font-weight: 500;
           font-size: 14px;
+          font-weight: 650;
           cursor: pointer;
+          transition: transform 0.2s, filter 0.2s;
+        }
+
+        .create-button:hover,
+        .projects-button:hover {
+          transform: translateY(-2px);
+          filter: brightness(1.12);
+        }
+
+        .create-button {
+          border: none;
+          color: white;
+          background: linear-gradient(90deg, #3b82f6, #7c3aed);
+          box-shadow: 0 8px 26px rgba(124,58,237,0.3);
+        }
+
+        .projects-button {
+          border: 1px solid rgba(255,255,255,0.16);
+          color: #f1f5f9;
+          background: rgba(15,23,42,0.75);
         }
 
         .response-card {
           width: 100%;
-          max-width: 520px;
+          max-width: 540px;
+          padding: 17px;
+          border: 1px solid rgba(148,163,184,0.2);
+          border-radius: 18px;
+          color: #e2e8f0;
+          background: rgba(15,23,42,0.88);
           text-align: left;
-          background: rgba(15, 23, 42, 0.85);
-          border: 1px solid rgba(148, 163, 184, 0.2);
-          border-radius: 16px;
-          padding: 16px;
-          backdrop-filter: blur(12px);
+          backdrop-filter: blur(14px);
         }
 
         .response-header {
           display: flex;
-          justify-content: space-between;
           align-items: center;
-          margin-bottom: 8px;
+          justify-content: space-between;
+          gap: 10px;
+          margin-bottom: 14px;
         }
 
         .response-badge {
           display: inline-flex;
           align-items: center;
-          gap: 6px;
-          font-size: 12px;
-          font-weight: 600;
+          gap: 7px;
           color: #93c5fd;
+          font-size: 11px;
+          font-weight: 750;
+          letter-spacing: 0.7px;
         }
 
         .speak-btn {
           display: inline-flex;
           align-items: center;
-          gap: 5px;
-          background: rgba(255, 255, 255, 0.08);
+          gap: 6px;
+          padding: 7px 11px;
           border: none;
-          color: #e2e8f0;
-          padding: 5px 10px;
           border-radius: 999px;
+          color: #e2e8f0;
+          background: rgba(255,255,255,0.09);
           font-size: 12px;
           cursor: pointer;
         }
 
+        .question-preview {
+          margin-bottom: 13px;
+          padding: 10px 12px;
+          border-left: 2px solid #60a5fa;
+          border-radius: 5px;
+          background: rgba(96,165,250,0.08);
+        }
+
+        .question-preview span {
+          display: block;
+          margin-bottom: 5px;
+          color: #93c5fd;
+          font-size: 11px;
+          font-weight: 700;
+        }
+
+        .question-preview p,
         .response-body {
-          font-size: 14px;
-          line-height: 1.55;
           color: #e2e8f0;
+          font-size: 13px;
+          line-height: 1.6;
+          overflow-wrap: anywhere;
+        }
+
+        .response-body {
+          white-space: pre-wrap;
         }
 
         .toast-notice {
           position: fixed;
-          bottom: 86px;
+          z-index: 70;
+          bottom: 112px;
           left: 50%;
           transform: translateX(-50%);
-          z-index: 30;
-          display: inline-flex;
+          display: flex;
           align-items: center;
-          gap: 8px;
-          background: rgba(30, 41, 59, 0.95);
-          border: 1px solid rgba(96, 165, 250, 0.35);
-          color: #f8fafc;
-          padding: 9px 16px;
-          border-radius: 999px;
-          font-size: 13px;
-          white-space: nowrap;
+          gap: 9px;
+          width: max-content;
           max-width: 92vw;
-          overflow: hidden;
-          text-overflow: ellipsis;
+          padding: 10px 13px;
+          border: 1px solid rgba(96,165,250,0.35);
+          border-radius: 14px;
+          color: #f8fafc;
+          background: rgba(15,23,42,0.97);
+          font-size: 12px;
+          line-height: 1.4;
+          box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+        }
+
+        .toast-notice > svg {
+          flex-shrink: 0;
+          color: #60a5fa;
+        }
+
+        .toast-notice button {
+          display: inline-flex;
+          padding: 3px;
+          border: none;
+          color: #94a3b8;
+          background: transparent;
+          cursor: pointer;
         }
 
         .prompt-dock {
           position: fixed;
+          z-index: 15;
+          right: 0;
           bottom: 0;
           left: 0;
-          right: 0;
-          z-index: 15;
-          padding: 12px 16px 18px;
-          background: linear-gradient(to top, #060913 70%, transparent);
           display: flex;
-          justify-content: center;
+          flex-direction: column;
+          align-items: center;
+          gap: 8px;
+          padding: 15px 16px 17px;
+          background: linear-gradient(
+            to top,
+            #060913 65%,
+            rgba(6,9,19,0.9) 80%,
+            transparent
+          );
         }
 
         .prompt-box {
-          width: 100%;
-          max-width: 640px;
           display: flex;
           align-items: center;
-          gap: 8px;
-          padding: 8px 10px;
+          gap: 7px;
+          width: 100%;
+          max-width: 680px;
+          min-height: 56px;
+          padding: 7px 9px;
+          border: 1px solid rgba(255,255,255,0.16);
           border-radius: 999px;
-          background: rgba(15, 23, 42, 0.92);
-          border: 1px solid rgba(255, 255, 255, 0.14);
-          backdrop-filter: blur(14px);
+          background: rgba(15,23,42,0.96);
+          box-shadow: 0 8px 35px rgba(0,0,0,0.25);
+          backdrop-filter: blur(15px);
         }
 
         .prompt-box input {
           flex: 1;
-          background: transparent;
+          width: 0;
+          min-width: 0;
+          padding: 8px 2px;
           border: none;
           outline: none;
           color: #f8fafc;
-          font-size: 15px;
-          min-width: 0;
+          background: transparent;
+          font-size: 14px;
         }
 
         .prompt-box input::placeholder {
-          color: #64748b;
+          color: #718096;
         }
 
-        .dock-icon {
-          background: transparent;
-          border: none;
-          color: #cbd5e1;
-          width: 36px;
-          height: 36px;
-          border-radius: 50%;
+        .dock-icon,
+        .voice-mode-btn,
+        .send-btn {
           display: inline-flex;
+          flex-shrink: 0;
           align-items: center;
           justify-content: center;
+          width: 38px;
+          height: 38px;
+          border: none;
+          border-radius: 50%;
+          color: #cbd5e1;
+          background: transparent;
           cursor: pointer;
-          flex-shrink: 0;
+          transition: background 0.2s;
+        }
+
+        .dock-icon:hover {
+          background: rgba(255,255,255,0.08);
         }
 
         .dock-icon.active-mic {
-          background: rgba(239, 68, 68, 0.2);
           color: #f87171;
+          background: rgba(239,68,68,0.18);
         }
 
         .voice-mode-btn,
         .send-btn {
-          width: 38px;
-          height: 38px;
-          border-radius: 50%;
-          border: none;
-          background: rgba(255, 255, 255, 0.12);
-          color: #ffffff;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          flex-shrink: 0;
+          color: white;
+          background: rgba(255,255,255,0.12);
         }
 
         .send-btn,
@@ -1017,226 +1182,275 @@ export default function NovaDashboard() {
           background: linear-gradient(135deg, #3b82f6, #7c3aed);
         }
 
+        .dock-caption {
+          color: #64748b;
+          font-size: 10px;
+          text-align: center;
+        }
+
         .backdrop {
           position: fixed;
           inset: 0;
-          background: rgba(2, 6, 23, 0.72);
           z-index: 40;
-          backdrop-filter: blur(4px);
+          background: rgba(2,6,23,0.76);
+          backdrop-filter: blur(5px);
         }
 
-        .drawer-left {
-          position: fixed;
-          top: 0;
-          bottom: 0;
-          left: 0;
-          width: 290px;
-          max-width: 84vw;
-          background: #0b1120;
-          border-right: 1px solid rgba(255, 255, 255, 0.1);
-          z-index: 50;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          padding: 16px;
-        }
+        /* CREATIVE STUDIOS AND OPTIONS */
 
         .sheet {
           position: fixed;
-          left: 0;
+          z-index: 50;
           right: 0;
           bottom: 0;
-          max-width: 560px;
+          left: 0;
+          width: 100%;
+          max-width: 580px;
+          max-height: 85dvh;
           margin: 0 auto;
+          padding: 20px 19px 28px;
+          overflow-y: auto;
+          border: 1px solid rgba(255,255,255,0.12);
+          border-bottom: none;
+          border-radius: 24px 24px 0 0;
+          color: #f8fafc;
           background: #0b1120;
-          border-top: 1px solid rgba(255, 255, 255, 0.12);
-          border-radius: 22px 22px 0 0;
-          z-index: 50;
-          padding: 18px 18px 28px;
+          box-shadow: 0 -15px 50px rgba(0,0,0,0.3);
+          animation: sheetUp 0.22s ease-out;
+        }
+
+        @keyframes sheetUp {
+          from {
+            transform: translateY(25px);
+            opacity: 0.5;
+          }
+          to {
+            transform: translateY(0);
+            opacity: 1;
+          }
         }
 
         .drawer-header {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          margin-bottom: 14px;
+          gap: 12px;
+          margin-bottom: 12px;
         }
 
         .sheet-title {
           display: inline-flex;
           align-items: center;
-          gap: 8px;
-          font-weight: 600;
+          gap: 9px;
+          color: #f8fafc;
           font-size: 16px;
+          font-weight: 750;
+        }
+
+        .sheet-title svg {
+          color: #93c5fd;
+        }
+
+        .sheet-description {
+          margin-bottom: 17px;
+          color: #94a3b8;
+          font-size: 13px;
+        }
+
+        .studio-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 11px;
+        }
+
+        .studio-card {
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 9px;
+          min-height: 142px;
+          padding: 14px;
+          border: 1px solid rgba(255,255,255,0.1);
+          border-radius: 15px;
+          color: #f8fafc;
+          background: rgba(15,23,42,0.85);
+          text-align: left;
+          cursor: pointer;
+          transition: border 0.2s, transform 0.2s;
+        }
+
+        .studio-card:hover {
+          transform: translateY(-2px);
+          border-color: rgba(96,165,250,0.5);
+        }
+
+        .studio-icon {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 39px;
+          height: 39px;
+          border-radius: 11px;
+          color: #a5b4fc;
+          background: rgba(99,102,241,0.2);
+        }
+
+        .studio-name {
+          font-size: 13px;
+          font-weight: 700;
+        }
+
+        .studio-description {
+          color: #94a3b8;
+          font-size: 11px;
+          line-height: 1.4;
+        }
+
+        .studio-arrow {
+          position: absolute;
+          top: 17px;
+          right: 13px;
+          color: #64748b;
+        }
+
+        .sheet-bottom {
+          margin-top: 18px;
+          padding-top: 13px;
+          border-top: 1px solid rgba(255,255,255,0.08);
+          color: #64748b;
+          font-size: 11px;
+          text-align: center;
         }
 
         .drawer-list {
           display: flex;
           flex-direction: column;
           gap: 4px;
-          overflow-y: auto;
         }
 
         .drawer-item {
           display: flex;
           align-items: center;
           gap: 12px;
-          padding: 11px 12px;
-          border-radius: 12px;
-          background: transparent;
+          width: 100%;
+          padding: 12px;
           border: none;
+          border-radius: 11px;
           color: #e2e8f0;
+          background: transparent;
           font-size: 14px;
-          cursor: pointer;
           text-align: left;
+          cursor: pointer;
         }
 
         .drawer-item:hover {
-          background: rgba(255, 255, 255, 0.07);
-        }
-
-        .drawer-item.danger {
-          color: #f87171;
+          background: rgba(255,255,255,0.07);
         }
 
         .item-label {
           flex: 1;
         }
 
-        .pill-badge {
-          font-size: 11px;
-          padding: 2px 8px;
-          border-radius: 999px;
-          background: rgba(96, 165, 250, 0.18);
-          color: #93c5fd;
-        }
-
-        .drawer-footer {
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-          padding-top: 12px;
-          border-top: 1px solid rgba(255, 255, 255, 0.08);
-        }
-
-        .upgrade-card {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          padding: 12px;
-          border-radius: 14px;
-          border: 1px solid rgba(167, 139, 250, 0.3);
-          background: linear-gradient(135deg, rgba(59, 130, 246, 0.18), rgba(124, 58, 237, 0.22));
-          color: #f8fafc;
-          text-align: left;
-          cursor: pointer;
-        }
-
-        .upgrade-card div {
-          flex: 1;
-          display: flex;
-          flex-direction: column;
-          font-size: 12px;
-        }
-
-        .upgrade-card span {
-          color: #cbd5e1;
-          font-size: 11px;
-        }
-
-        .profile-row {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-        }
-
-        .avatar {
-          width: 36px;
-          height: 36px;
-          border-radius: 50%;
-          background: rgba(255, 255, 255, 0.1);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .profile-meta {
-          flex: 1;
-          display: flex;
-          flex-direction: column;
-          font-size: 13px;
-        }
-
-        .profile-meta span {
-          font-size: 11px;
-          color: #94a3b8;
-        }
-
-        .studio-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 10px;
-        }
-
-        .studio-card {
-          display: flex;
-          flex-direction: column;
-          align-items: flex-start;
-          gap: 10px;
-          padding: 14px;
-          border-radius: 14px;
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          background: rgba(15, 23, 42, 0.8);
-          color: #f8fafc;
-          font-size: 14px;
-          font-weight: 500;
-          cursor: pointer;
-          text-align: left;
-        }
-
-        .studio-icon {
-          width: 38px;
-          height: 38px;
-          border-radius: 10px;
-          background: rgba(99, 102, 241, 0.2);
-          color: #a5b4fc;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .studio-arrow {
+        .option-arrow {
           color: #64748b;
-          align-self: flex-end;
         }
+
+        .drawer-item.danger {
+          margin-top: 7px;
+          color: #f87171;
+          border-top: 1px solid rgba(255,255,255,0.08);
+          border-radius: 0 0 11px 11px;
+        }
+
+        /* TABLET AND DESKTOP */
 
         @media (min-width: 768px) {
           .topbar {
-            padding: 20px 32px;
-          }
-
-          .hero h1 {
-            font-size: 42px;
+            min-height: 74px;
+            padding: 16px 32px;
           }
 
           .workspace {
-            padding-bottom: 130px;
+            padding-top: 45px;
+            padding-bottom: 170px;
+          }
+
+          .nova-orb {
+            width: 165px;
+            height: 165px;
+          }
+
+          .orb-core {
+            width: 80px;
+            height: 80px;
+          }
+
+          .prompt-dock {
+            padding-bottom: 22px;
+          }
+
+          .sheet {
+            bottom: 25px;
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 22px;
+          }
+
+          .studio-card {
+            min-height: 155px;
+            padding: 18px;
           }
         }
 
         @media (max-width: 380px) {
-          .hero h1 {
-            font-size: 27px;
+          .topbar {
+            padding-right: 11px;
+            padding-left: 11px;
+          }
+
+          .brand {
+            font-size: 14px;
           }
 
           .workspace {
-            padding-left: 12px;
+            gap: 20px;
             padding-right: 12px;
+            padding-left: 12px;
+          }
+
+          .hero h1 {
+            font-size: 28px;
+          }
+
+          .hero > p {
+            font-size: 13px;
           }
 
           .prompt-dock {
-            padding-left: 9px;
             padding-right: 9px;
+            padding-left: 9px;
+          }
+
+          .prompt-box {
+            gap: 4px;
+          }
+
+          .dock-icon,
+          .voice-mode-btn,
+          .send-btn {
+            width: 34px;
+            height: 34px;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          *,
+          *::before,
+          *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            scroll-behavior: auto !important;
+            transition-duration: 0.01ms !important;
           }
         }
       `}</style>
