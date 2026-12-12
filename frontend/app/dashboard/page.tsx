@@ -1,31 +1,220 @@
 
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Menu, X, Plus, Mic, AudioLines, Sparkles, PenSquare,
   MoreVertical, Image, Library, SlidersHorizontal, Folder,
   Radio, Compass, History, User, Settings, Music, Film,
-  Code2, BookOpen, CreditCard, CheckCircle2, Share2,
-  Pin, Lock, FolderPlus, FileUp, Search, Smartphone,
-  Archive, Trash2, ArrowUp, Crown, ChevronRight
+  Code2, BookOpen, CheckCircle2, Share2, Pin, Lock,
+  FolderPlus, FileUp, Search, Smartphone, Archive, Trash2,
+  ArrowUp, Crown, ChevronRight, Volume2, VolumeX, Square
 } from 'lucide-react';
 
 type Panel = 'menu' | 'studios' | 'options' | null;
+
+type SpeechRecognitionResultEvent = {
+  resultIndex: number;
+  results: ArrayLike<ArrayLike<{ transcript: string }>>;
+};
+
+type BrowserSpeechRecognition = {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((event: SpeechRecognitionResultEvent) => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+};
+
+type SpeechWindow = Window & {
+  SpeechRecognition?: new () => BrowserSpeechRecognition;
+  webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
+};
 
 export default function NovaDashboard() {
   const [panel, setPanel] = useState<Panel>(null);
   const [promptText, setPromptText] = useState('');
   const [notice, setNotice] = useState('');
+  const [isListening, setIsListening] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [lastResponse, setLastResponse] = useState('');
+  const [voiceMode, setVoiceMode] = useState(false);
+
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.abort();
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+
+      if (noticeTimerRef.current) {
+        clearTimeout(noticeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showNotice = (message: string) => {
+    setNotice(message);
+
+    if (noticeTimerRef.current) {
+      clearTimeout(noticeTimerRef.current);
+    }
+
+    noticeTimerRef.current = setTimeout(() => setNotice(''), 3000);
+  };
 
   const openPanel = (name: Panel) => {
     setPanel(current => current === name ? null : name);
   };
 
-  const showNotice = (message: string) => {
-    setNotice(message);
+  const stopListening = () => {
+    recognitionRef.current?.stop();
+    setIsListening(false);
+  };
+
+  const startListening = () => {
+    if (typeof window === 'undefined') return;
+
+    if (isListening) {
+      stopListening();
+      return;
+    }
+
+    const speechWindow = window as SpeechWindow;
+
+    const SpeechAPI =
+      speechWindow.SpeechRecognition ||
+      speechWindow.webkitSpeechRecognition;
+
+    if (!SpeechAPI) {
+      showNotice('Speech recognition is not supported in this browser. Try Chrome.');
+      return;
+    }
+
+    try {
+      const recognition = new SpeechAPI();
+      const basePrompt = promptText.trim();
+
+      recognition.lang = 'en-US';
+      recognition.continuous = false;
+      recognition.interimResults = true;
+
+      recognition.onresult = (event) => {
+        let transcript = '';
+
+        for (let i = 0; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+
+        const fullTranscript = transcript.trim();
+
+        setPromptText(
+          basePrompt
+            ? `${basePrompt} ${fullTranscript}`
+            : fullTranscript
+        );
+      };
+
+      recognition.onerror = (event) => {
+        setIsListening(false);
+
+        if (event.error === 'not-allowed') {
+          showNotice('Microphone permission denied. Allow microphone access in your browser.');
+        } else {
+          showNotice('Voice recognition stopped. Please try again.');
+        }
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+
+      setIsListening(true);
+      showNotice('Listening... speak now.');
+    } catch {
+      setIsListening(false);
+      showNotice('Could not start the microphone. Please try again.');
+    }
+  };
+
+  const stopSpeaking = () => {
+    if (
+      typeof window !== 'undefined' &&
+      'speechSynthesis' in window
+    ) {
+      window.speechSynthesis.cancel();
+    }
+
+    setIsSpeaking(false);
+  };
+
+  const speakResponse = (response: string) => {
+    if (
+      typeof window === 'undefined' ||
+      !('speechSynthesis' in window)
+    ) {
+      showNotice('Speech playback is not supported in this browser.');
+      return;
+    }
+
+    stopSpeaking();
+
+    const utterance = new SpeechSynthesisUtterance(response);
+
+    utterance.lang = 'en-US';
+    utterance.rate = 1;
+    utterance.pitch = 1;
+
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const sendPrompt = () => {
+    const message = promptText.trim();
+
+    if (!message) return;
+
+    stopListening();
+    stopSpeaking();
+
+    const demoResponse =
+      'This is a NOVA AI demonstration response. Your message has been received by the dashboard interface. Connect an AI model through the backend to generate real answers.';
+
+    setLastResponse(demoResponse);
+    setPromptText('');
+
+    if (voiceMode) {
+      speakResponse(demoResponse);
+    }
+
+    showNotice(
+      'Demo message submitted. Real AI connection is coming in the integration stage.'
+    );
+  };
+
+  const startNewChat = () => {
+    stopListening();
+    stopSpeaking();
+
+    setPromptText('');
+    setLastResponse('');
     setPanel(null);
-    window.setTimeout(() => setNotice(''), 2600);
+
+    showNotice('New chat started.');
   };
 
   const menuItems = [
@@ -56,12 +245,6 @@ export default function NovaDashboard() {
     { label: 'Archive', icon: Archive },
   ];
 
-  const sendPrompt = () => {
-    if (!promptText.trim()) return;
-    showNotice('NOVA AI connection will be added in the AI integration stage.');
-    setPromptText('');
-  };
-
   return (
     <main className="nova">
       <div className="space-bg" />
@@ -70,7 +253,11 @@ export default function NovaDashboard() {
       <div className="stars">✦　 ·　 ✧　　·　 ✦　　·　 ✧</div>
 
       <header className="topbar">
-        <button className="icon-btn" onClick={() => openPanel('menu')} aria-label="Open menu">
+        <button
+          className="icon-btn"
+          onClick={() => openPanel('menu')}
+          aria-label="Open menu"
+        >
           <Menu size={24} />
         </button>
 
@@ -82,23 +269,27 @@ export default function NovaDashboard() {
         <div className="top-actions">
           <button
             className="icon-btn"
-            onClick={() => {
-              setPromptText('');
-              setPanel(null);
-              showNotice('New chat started.');
-            }}
+            onClick={startNewChat}
             aria-label="New chat"
           >
             <PenSquare size={21} />
           </button>
-          <button className="icon-btn" onClick={() => openPanel('options')} aria-label="Chat options">
+
+          <button
+            className="icon-btn"
+            onClick={() => openPanel('options')}
+            aria-label="Chat options"
+          >
             <MoreVertical size={23} />
           </button>
         </div>
       </header>
 
       <section className="workspace">
-        <button className="creative-trigger" onClick={() => openPanel('studios')}>
+        <button
+          className="creative-trigger"
+          onClick={() => openPanel('studios')}
+        >
           <Sparkles size={19} />
           <span>Creative Studios</span>
           <span className="arrow">→</span>
@@ -121,749 +312,931 @@ export default function NovaDashboard() {
           <p>Your ideas. Your vision. One intelligent workspace.</p>
 
           <div className="hero-actions">
-            <button className="create-button" onClick={() => openPanel('studios')}>
+            <button
+              className="create-button"
+              onClick={() => openPanel('studios')}
+            >
               <Sparkles size={19} />
               Create something
             </button>
-            <button className="projects-button" onClick={() => showNotice('Your projects will appear here.')}>
+
+            <button
+              className="projects-button"
+              onClick={() => openPanel('menu')}
+            >
               <Folder size={18} />
-              My projects
+              Projects
             </button>
           </div>
         </div>
+
+        {lastResponse && (
+          <div className="response-card">
+            <div className="response-header">
+              <span className="response-badge">
+                <Sparkles size={14} /> NOVA AI Response
+              </span>
+
+              <button
+                className="speak-btn"
+                onClick={() =>
+                  isSpeaking
+                    ? stopSpeaking()
+                    : speakResponse(lastResponse)
+                }
+                aria-label={isSpeaking ? 'Stop audio' : 'Read aloud'}
+              >
+                {isSpeaking
+                  ? <VolumeX size={16} />
+                  : <Volume2 size={16} />}
+
+                <span>{isSpeaking ? 'Stop' : 'Listen'}</span>
+              </button>
+            </div>
+
+            <p className="response-body">{lastResponse}</p>
+          </div>
+        )}
       </section>
 
-      <footer className="composer-area">
-        <div className="composer">
-          <button className="composer-action plus-action" onClick={() => showNotice('File attachments will be connected later.')} aria-label="Add attachment">
-            <Plus size={23} />
-          </button>
-
-          <input
-            value={promptText}
-            onChange={event => setPromptText(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === 'Enter') sendPrompt();
-            }}
-            placeholder="Ask Nova AI..."
-            aria-label="Ask Nova AI"
-          />
-
-          {promptText.trim() ? (
-            <button className="send-action" onClick={sendPrompt} aria-label="Send message">
-              <ArrowUp size={21} />
-            </button>
-          ) : (
-            <>
-              <button className="composer-action" onClick={() => showNotice('Voice input will be connected later.')} aria-label="Microphone">
-                <Mic size={21} />
-              </button>
-              <button className="composer-action voice-action" onClick={() => showNotice('Voice mode will be connected later.')} aria-label="Audio mode">
-                <AudioLines size={22} />
-              </button>
-            </>
-          )}
-        </div>
-        <p className="disclaimer">ⓘ　NOVA AI can make mistakes. Verify important information.</p>
-      </footer>
-
-      {notice && <div className="notice">{notice}</div>}
-
-      {panel && (
-        <div className="overlay" onClick={() => setPanel(null)}>
-          {panel === 'menu' && (
-            <aside className="drawer left-drawer" onClick={event => event.stopPropagation()}>
-              <div className="drawer-header">
-                <div className="drawer-brand"><span>✦</span> NOVA AI</div>
-                <button className="close-btn" onClick={() => setPanel(null)} aria-label="Close menu">
-                  <X size={22} />
-                </button>
-              </div>
-
-              <div className="drawer-search">
-                <Search size={18} />
-                <span>Search NOVA AI</span>
-              </div>
-
-              <nav className="navigation">
-                {menuItems.map(item => {
-                  const Icon = item.icon;
-                  return (
-                    <button className="nav-item" key={item.label} onClick={() => showNotice(`${item.label} section selected.`)}>
-                      <Icon size={20} />
-                      <span>{item.label}</span>
-                      {item.badge && <small>{item.badge}</small>}
-                    </button>
-                  );
-                })}
-              </nav>
-
-              <div className="drawer-separator" />
-
-              <div className="navigation bottom-navigation">
-                <button className="nav-item" onClick={() => showNotice('New chat started.')}>
-                  <Plus size={20} /><span>New chat</span>
-                </button>
-                <button className="nav-item" onClick={() => showNotice('User account selected.')}>
-                  <User size={20} /><span>User Account</span>
-                </button>
-                <button className="nav-item" onClick={() => showNotice('Settings selected.')}>
-                  <Settings size={20} /><span>Settings</span>
-                </button>
-              </div>
-
-              <div className="account-card">
-                <div className="avatar">N</div>
-                <div className="account-details">
-                  <strong>NOVA User</strong>
-                  <small>Personal workspace</small>
-                </div>
-                <ChevronRight size={18} />
-              </div>
-            </aside>
-          )}
-
-          {panel === 'studios' && (
-            <section className="drawer studio-panel" onClick={event => event.stopPropagation()}>
-              <div className="drawer-header">
-                <div>
-                  <div className="eyebrow">✦　CREATE WITH NOVA</div>
-                  <h2>Creative Studios</h2>
-                </div>
-                <button className="close-btn" onClick={() => setPanel(null)} aria-label="Close studios">
-                  <X size={22} />
-                </button>
-              </div>
-
-              <p className="panel-description">Turn your ideas into something extraordinary.</p>
-
-              <div className="studio-grid">
-                {studioItems.map(item => {
-                  const Icon = item.icon;
-                  return (
-                    <button className="studio-card" key={item.label} onClick={() => showNotice(`${item.label} selected. Its workspace will be developed next.`)}>
-                      <div className="studio-icon"><Icon size={25} /></div>
-                      <span>{item.label}</span>
-                      <ChevronRight className="studio-arrow" size={18} />
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="drawer-separator" />
-
-              <div className="navigation studio-links">
-                <button className="nav-item" onClick={() => showNotice('Plans section selected.')}>
-                  <Crown size={20} /><span>Plans</span><ChevronRight size={17} />
-                </button>
-                <button className="nav-item" onClick={() => showNotice('Studio history selected.')}>
-                  <History size={20} /><span>History</span><ChevronRight size={17} />
-                </button>
-                <button className="nav-item" onClick={() => showNotice('Finished projects selected.')}>
-                  <CheckCircle2 size={20} /><span>Finished projects</span><ChevronRight size={17} />
-                </button>
-              </div>
-            </section>
-          )}
-
-          {panel === 'options' && (
-            <section className="drawer options-panel" onClick={event => event.stopPropagation()}>
-              <div className="drawer-header">
-                <div>
-                  <div className="eyebrow">CHAT CONTROLS</div>
-                  <h2>Options</h2>
-                </div>
-                <button className="close-btn" onClick={() => setPanel(null)} aria-label="Close options">
-                  <X size={22} />
-                </button>
-              </div>
-
-              <div className="navigation option-list">
-                {optionItems.map(item => {
-                  const Icon = item.icon;
-                  return (
-                    <button className="nav-item" key={item.label} onClick={() => showNotice(`${item.label} action will be connected later.`)}>
-                      <Icon size={20} /><span>{item.label}</span>
-                    </button>
-                  );
-                })}
-                <div className="drawer-separator" />
-                <button className="nav-item delete-item" onClick={() => showNotice('Delete requires confirmation and will be implemented safely.')}>
-                  <Trash2 size={20} /><span>Delete</span>
-                </button>
-              </div>
-            </section>
-          )}
+      {notice && (
+        <div className="toast-notice" role="status">
+          <CheckCircle2 size={16} />
+          <span>{notice}</span>
         </div>
       )}
 
-      <style jsx global>{`
-        * { box-sizing: border-box; }
+      <footer className="prompt-dock">
+        <div className="prompt-box">
+          <button
+            className="dock-icon"
+            onClick={() => showNotice('File upload picker coming in backend integration.')}
+            aria-label="Add attachment"
+          >
+            <Plus size={20} />
+          </button>
 
-        html, body {
+          <input
+            type="text"
+            value={promptText}
+            onChange={(e) => setPromptText(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && sendPrompt()}
+            placeholder={
+              isListening
+                ? 'Listening...'
+                : 'Ask NOVA AI anything...'
+            }
+            aria-label="Prompt input"
+          />
+
+          <button
+            className={`dock-icon ${isListening ? 'active-mic' : ''}`}
+            onClick={startListening}
+            aria-label={isListening ? 'Stop listening' : 'Voice input'}
+          >
+            {isListening
+              ? <Square size={16} />
+              : <Mic size={20} />}
+          </button>
+
+          {promptText.trim() ? (
+            <button
+              className="send-btn"
+              onClick={sendPrompt}
+              aria-label="Send prompt"
+            >
+              <ArrowUp size={18} />
+            </button>
+          ) : (
+            <button
+              className={`voice-mode-btn ${voiceMode ? 'voice-active' : ''}`}
+              onClick={() => {
+                const nextMode = !voiceMode;
+
+                setVoiceMode(nextMode);
+
+                if (!nextMode) {
+                  stopSpeaking();
+                }
+
+                showNotice(
+                  nextMode
+                    ? 'Voice mode enabled. NOVA will read responses aloud.'
+                    : 'Voice mode turned off.'
+                );
+              }}
+              aria-label="Toggle voice mode"
+            >
+              <AudioLines size={19} />
+            </button>
+          )}
+        </div>
+      </footer>
+
+      {panel && (
+        <div
+          className="backdrop"
+          onClick={() => setPanel(null)}
+        />
+      )}
+
+      {panel === 'menu' && (
+        <aside className="drawer drawer-left">
+          <div className="drawer-header">
+            <div className="brand">
+              <span className="brand-star">✦</span>
+              <span>NOVA AI</span>
+            </div>
+
+            <button
+              className="icon-btn"
+              onClick={() => setPanel(null)}
+              aria-label="Close menu"
+            >
+              <X size={22} />
+            </button>
+          </div>
+
+          <nav className="drawer-list">
+            {menuItems.map((item) => {
+              const Icon = item.icon;
+
+              return (
+                <button
+                  key={item.label}
+                  className="drawer-item"
+                  onClick={() => {
+                    setPanel(null);
+                    showNotice(`${item.label} selected. Feature integration pending.`);
+                  }}
+                >
+                  <Icon size={19} />
+                  <span className="item-label">{item.label}</span>
+                  {item.badge && (
+                    <span className="pill-badge">{item.badge}</span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="drawer-footer">
+            <button
+              className="upgrade-card"
+              onClick={() => {
+                setPanel(null);
+                showNotice('NOVA Pro plans preview.');
+              }}
+            >
+              <Crown size={18} />
+
+              <div>
+                <strong>Upgrade to NOVA Pro</strong>
+                <span>Unlock all Creative Studios</span>
+              </div>
+
+              <ChevronRight size={16} />
+            </button>
+
+            <div className="profile-row">
+              <div className="avatar">
+                <User size={18} />
+              </div>
+
+              <div className="profile-meta">
+                <strong>Workspace Member</strong>
+                <span>Free Plan</span>
+              </div>
+
+              <button
+                className="icon-btn"
+                onClick={() => {
+                  setPanel(null);
+                  showNotice('Settings selected. Feature integration pending.');
+                }}
+                aria-label="Settings"
+              >
+                <Settings size={19} />
+              </button>
+            </div>
+          </div>
+        </aside>
+      )}
+
+      {panel === 'studios' && (
+        <aside className="sheet">
+          <div className="drawer-header">
+            <div className="sheet-title">
+              <Sparkles size={19} />
+              <span>Creative Studios</span>
+            </div>
+
+            <button
+              className="icon-btn"
+              onClick={() => setPanel(null)}
+              aria-label="Close studios"
+            >
+              <X size={22} />
+            </button>
+          </div>
+
+          <div className="studio-grid">
+            {studioItems.map((studio) => {
+              const Icon = studio.icon;
+
+              return (
+                <button
+                  key={studio.label}
+                  className="studio-card"
+                  onClick={() => {
+                    setPanel(null);
+                    showNotice(`${studio.label} selected. Studio integration pending.`);
+                  }}
+                >
+                  <div className="studio-icon">
+                    <Icon size={22} />
+                  </div>
+
+                  <span>{studio.label}</span>
+                  <ChevronRight size={16} className="studio-arrow" />
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+      )}
+
+      {panel === 'options' && (
+        <aside className="sheet">
+          <div className="drawer-header">
+            <span className="sheet-title">Chat Options</span>
+
+            <button
+              className="icon-btn"
+              onClick={() => setPanel(null)}
+              aria-label="Close options"
+            >
+              <X size={22} />
+            </button>
+          </div>
+
+          <div className="drawer-list">
+            {optionItems.map((opt) => {
+              const Icon = opt.icon;
+
+              return (
+                <button
+                  key={opt.label}
+                  className="drawer-item"
+                  onClick={() => {
+                    setPanel(null);
+                    showNotice(`${opt.label} selected. Feature integration pending.`);
+                  }}
+                >
+                  <Icon size={18} />
+                  <span className="item-label">{opt.label}</span>
+                </button>
+              );
+            })}
+
+            <button
+              className="drawer-item danger"
+              onClick={() => {
+                startNewChat();
+                showNotice('Chat cleared.');
+              }}
+            >
+              <Trash2 size={18} />
+              <span className="item-label">Delete chat</span>
+            </button>
+          </div>
+        </aside>
+      )}
+
+      <style jsx global>{`
+        * {
+          box-sizing: border-box;
           margin: 0;
-          min-height: 100%;
-          background: #070d1b;
-          color: #f8fbff;
-          font-family: Arial, Helvetica, sans-serif;
+          padding: 0;
         }
 
-        button { font: inherit; cursor: pointer; }
+        body {
+          background: #060913;
+          color: #f8fafc;
+          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          overflow-x: hidden;
+        }
 
         .nova {
-          min-height: 100dvh;
           position: relative;
-          isolation: isolate;
-          overflow: hidden;
+          min-height: 100dvh;
           display: flex;
           flex-direction: column;
-          background:
-            radial-gradient(ellipse at 50% 48%, rgba(0, 92, 202, .2), transparent 44%),
-            linear-gradient(145deg, #071021, #0b1530 55%, #080d1d);
+          justify-content: space-between;
+          overflow: hidden;
+          background: radial-gradient(circle at 50% 25%, #0f172a 0%, #060913 75%);
         }
 
         .space-bg {
-          position: absolute;
+          position: fixed;
           inset: 0;
-          z-index: -3;
-          opacity: .5;
-          background-image:
-            radial-gradient(1px 1px at 12% 18%, white 99%, transparent),
-            radial-gradient(2px 2px at 72% 13%, #58dfff 99%, transparent),
-            radial-gradient(1px 1px at 83% 70%, white 99%, transparent),
-            radial-gradient(2px 2px at 25% 77%, #80baff 99%, transparent),
-            radial-gradient(1px 1px at 54% 31%, white 99%, transparent),
-            radial-gradient(1px 1px at 92% 44%, white 99%, transparent);
-          background-size: 190px 190px, 260px 260px, 230px 230px, 300px 300px, 170px 170px, 240px 240px;
+          pointer-events: none;
+          background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+          background-size: 36px 36px;
+          opacity: 0.25;
         }
 
         .glow {
-          position: absolute;
-          z-index: -2;
-          width: 300px;
-          height: 300px;
+          position: fixed;
+          width: 320px;
+          height: 320px;
           border-radius: 50%;
-          filter: blur(110px);
+          filter: blur(95px);
           pointer-events: none;
-          opacity: .3;
+          opacity: 0.45;
         }
 
-        .glow-blue { background: #007bff; top: 25%; left: 20%; }
-        .glow-purple { background: #7438ff; right: 10%; bottom: 10%; opacity: .2; }
+        .glow-blue {
+          top: 12%;
+          left: -80px;
+          background: #2563eb;
+        }
+
+        .glow-purple {
+          top: 22%;
+          right: -80px;
+          background: #7c3aed;
+        }
 
         .stars {
-          position: absolute;
-          top: 23%;
-          left: 5%;
-          width: 90%;
-          color: rgba(84, 194, 255, .3);
-          font-size: 23px;
-          letter-spacing: 14px;
+          position: fixed;
+          top: 72px;
+          width: 100%;
+          text-align: center;
+          color: rgba(196, 181, 253, 0.45);
+          font-size: 13px;
+          letter-spacing: 6px;
           pointer-events: none;
-          z-index: -1;
         }
 
         .topbar {
-          min-height: 72px;
-          padding: 0 18px;
+          position: relative;
+          z-index: 10;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          border-bottom: 1px solid rgba(85, 178, 255, .15);
-          background: rgba(5, 13, 30, .72);
-          backdrop-filter: blur(20px);
-          position: relative;
-          z-index: 2;
+          padding: 16px 18px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+          backdrop-filter: blur(12px);
         }
-
-        .icon-btn, .close-btn {
-          width: 40px;
-          height: 40px;
-          display: grid;
-          place-items: center;
-          color: #e0edff;
-          background: transparent;
-          border: 0;
-          border-radius: 12px;
-        }
-
-        .icon-btn:hover, .close-btn:hover { background: rgba(255,255,255,.09); }
 
         .brand {
           display: flex;
           align-items: center;
-          gap: 9px;
-          font-weight: 800;
-          letter-spacing: 2px;
-          font-size: 19px;
-          text-shadow: 0 0 20px rgba(44, 180, 255, .55);
+          gap: 8px;
+          font-weight: 700;
+          letter-spacing: 1.4px;
+          font-size: 16px;
         }
 
         .brand-star {
-          color: #43dfff;
-          font-size: 31px;
-          filter: drop-shadow(0 0 10px #00aaff);
+          color: #60a5fa;
+          font-size: 18px;
         }
 
-        .top-actions { display: flex; gap: 4px; }
+        .top-actions {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .icon-btn {
+          background: transparent;
+          border: none;
+          color: #e2e8f0;
+          padding: 8px;
+          border-radius: 10px;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .icon-btn:hover {
+          background: rgba(255, 255, 255, 0.08);
+        }
 
         .workspace {
+          position: relative;
+          z-index: 5;
           flex: 1;
           display: flex;
           flex-direction: column;
           align-items: center;
-          padding: 27px 20px 145px;
-          position: relative;
-          z-index: 1;
+          justify-content: center;
+          padding: 20px 20px 110px;
+          text-align: center;
+          gap: 24px;
         }
 
         .creative-trigger {
-          align-self: flex-start;
-          display: flex;
+          display: inline-flex;
           align-items: center;
-          gap: 10px;
-          padding: 11px 16px;
-          color: #e9f7ff;
-          border: 1px solid rgba(52, 211, 255, .55);
-          border-radius: 30px;
-          background: linear-gradient(110deg, rgba(0, 195, 255, .2), rgba(101, 48, 255, .22));
-          box-shadow: 0 0 22px rgba(0, 157, 255, .14), inset 0 0 15px rgba(90, 116, 255, .1);
-          font-size: 13px;
+          gap: 8px;
+          padding: 9px 18px;
+          border-radius: 999px;
+          border: 1px solid rgba(147, 197, 253, 0.3);
+          background: rgba(30, 41, 59, 0.65);
+          color: #e0f2fe;
+          font-size: 14px;
+          font-weight: 500;
+          cursor: pointer;
+          backdrop-filter: blur(10px);
         }
 
-        .creative-trigger svg { color: #5ce9ff; }
-        .creative-trigger .arrow { color: #9aeaff; font-size: 18px; }
-
         .hero {
-          width: 100%;
-          max-width: 650px;
-          margin: auto 0;
-          text-align: center;
-          padding: 35px 0;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          max-width: 440px;
         }
 
         .nova-orb {
-          width: 155px;
-          height: 155px;
-          margin: 0 auto 30px;
           position: relative;
-          display: grid;
-          place-items: center;
+          width: 132px;
+          height: 132px;
+          margin-bottom: 24px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .orb-core {
+          width: 68px;
+          height: 68px;
           border-radius: 50%;
-          background: radial-gradient(circle, rgba(0, 161, 255, .22), transparent 70%);
+          background: radial-gradient(circle at 30% 30%, #93c5fd, #6366f1 55%, #3b0764);
+          box-shadow: 0 0 36px rgba(99, 102, 241, 0.75);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 26px;
+          color: #ffffff;
         }
 
         .orbit {
           position: absolute;
-          inset: 4px;
-          border: 1px solid rgba(49, 192, 255, .45);
           border-radius: 50%;
-          box-shadow: 0 0 22px rgba(0, 153, 255, .2);
+          border: 1px solid rgba(165, 180, 252, 0.35);
+          animation: spin 12s linear infinite;
         }
 
-        .orbit-two { inset: 17px; transform: rotate(45deg); border-color: rgba(93, 124, 255, .55); }
-        .orbit-three { inset: -7px; transform: rotate(-35deg) scaleX(1.4); border-color: rgba(0, 187, 255, .25); }
+        .orbit-one {
+          inset: 6px;
+          transform: rotateX(65deg) rotateY(20deg);
+        }
 
-        .orb-core {
-          width: 75px;
-          height: 75px;
-          display: grid;
-          place-items: center;
-          border-radius: 50%;
-          font-size: 53px;
-          color: #d9fbff;
-          background: radial-gradient(circle, #117fcb, #102a63 72%);
-          border: 2px solid #76eaff;
-          box-shadow: 0 0 25px #008cff, 0 0 65px rgba(0, 119, 255, .6), inset 0 0 22px rgba(118, 236, 255, .45);
-          text-shadow: 0 0 15px white;
+        .orbit-two {
+          inset: 14px;
+          border-color: rgba(96, 165, 250, 0.45);
+          animation-duration: 9s;
+          animation-direction: reverse;
+        }
+
+        .orbit-three {
+          inset: 0;
+          border-style: dashed;
+          opacity: 0.4;
+          animation-duration: 18s;
+        }
+
+        @keyframes spin {
+          to {
+            transform: rotate(360deg);
+          }
         }
 
         .hero h1 {
-          font-size: clamp(30px, 7vw, 53px);
-          line-height: 1.18;
-          letter-spacing: -1.5px;
-          margin: 0;
-          font-weight: 750;
-          color: #f7faff;
-          text-shadow: 0 2px 24px rgba(20, 120, 255, .17);
+          font-size: 32px;
+          line-height: 1.2;
+          font-weight: 700;
+          margin-bottom: 12px;
         }
 
         .hero h1 span {
-          color: #43d9ff;
-          text-shadow: 0 0 24px rgba(0, 177, 255, .35);
+          background: linear-gradient(90deg, #60a5fa, #a78bfa);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
         }
 
         .hero p {
-          margin: 18px 0 0;
-          color: #b2c7e9;
-          font-size: 14px;
-          line-height: 1.6;
+          color: #94a3b8;
+          font-size: 15px;
+          line-height: 1.5;
+          margin-bottom: 26px;
         }
 
         .hero-actions {
           display: flex;
-          justify-content: center;
-          flex-wrap: wrap;
           gap: 12px;
-          margin-top: 30px;
-        }
-
-        .create-button, .projects-button {
-          min-height: 47px;
-          display: flex;
-          align-items: center;
+          flex-wrap: wrap;
           justify-content: center;
-          gap: 9px;
-          padding: 0 18px;
-          border-radius: 30px;
-          font-size: 13px;
-          color: white;
         }
 
         .create-button {
-          border: 1px solid rgba(78, 213, 255, .7);
-          background: linear-gradient(105deg, #00bfe9, #315bff 65%, #8c3dff);
-          box-shadow: 0 0 25px rgba(0, 149, 255, .25);
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 12px 22px;
+          border-radius: 999px;
+          border: none;
+          background: linear-gradient(90deg, #3b82f6, #7c3aed);
+          color: #fff;
+          font-weight: 600;
+          font-size: 14px;
+          cursor: pointer;
+          box-shadow: 0 8px 24px rgba(124, 58, 237, 0.4);
         }
 
         .projects-button {
-          background: rgba(10, 24, 50, .65);
-          border: 1px solid #087ce5;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 12px 20px;
+          border-radius: 999px;
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          background: rgba(15, 23, 42, 0.75);
+          color: #f1f5f9;
+          font-weight: 500;
+          font-size: 14px;
+          cursor: pointer;
         }
 
-        .composer-area {
+        .response-card {
+          width: 100%;
+          max-width: 520px;
+          text-align: left;
+          background: rgba(15, 23, 42, 0.85);
+          border: 1px solid rgba(148, 163, 184, 0.2);
+          border-radius: 16px;
+          padding: 16px;
+          backdrop-filter: blur(12px);
+        }
+
+        .response-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 8px;
+        }
+
+        .response-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 12px;
+          font-weight: 600;
+          color: #93c5fd;
+        }
+
+        .speak-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          background: rgba(255, 255, 255, 0.08);
+          border: none;
+          color: #e2e8f0;
+          padding: 5px 10px;
+          border-radius: 999px;
+          font-size: 12px;
+          cursor: pointer;
+        }
+
+        .response-body {
+          font-size: 14px;
+          line-height: 1.55;
+          color: #e2e8f0;
+        }
+
+        .toast-notice {
           position: fixed;
-          z-index: 3;
+          bottom: 86px;
+          left: 50%;
+          transform: translateX(-50%);
+          z-index: 30;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          background: rgba(30, 41, 59, 0.95);
+          border: 1px solid rgba(96, 165, 250, 0.35);
+          color: #f8fafc;
+          padding: 9px 16px;
+          border-radius: 999px;
+          font-size: 13px;
+          white-space: nowrap;
+          max-width: 92vw;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .prompt-dock {
+          position: fixed;
           bottom: 0;
           left: 0;
           right: 0;
-          padding: 15px 17px max(16px, env(safe-area-inset-bottom));
-          background: linear-gradient(transparent, rgba(5, 12, 28, .97) 30%);
+          z-index: 15;
+          padding: 12px 16px 18px;
+          background: linear-gradient(to top, #060913 70%, transparent);
+          display: flex;
+          justify-content: center;
         }
 
-        .composer {
-          max-width: 850px;
-          min-height: 61px;
-          margin: auto;
+        .prompt-box {
+          width: 100%;
+          max-width: 640px;
           display: flex;
           align-items: center;
-          gap: 9px;
-          padding: 7px 9px;
-          border: 1px solid rgba(0, 188, 255, .75);
-          border-radius: 24px;
-          background: rgba(14, 31, 62, .88);
-          box-shadow: 0 0 22px rgba(0, 137, 255, .13), inset 0 0 15px rgba(75, 130, 255, .08);
-          backdrop-filter: blur(20px);
+          gap: 8px;
+          padding: 8px 10px;
+          border-radius: 999px;
+          background: rgba(15, 23, 42, 0.92);
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          backdrop-filter: blur(14px);
         }
 
-        .composer input {
+        .prompt-box input {
           flex: 1;
-          min-width: 0;
-          color: white;
-          outline: none;
-          border: 0;
           background: transparent;
-          font-size: 14px;
+          border: none;
+          outline: none;
+          color: #f8fafc;
+          font-size: 15px;
+          min-width: 0;
         }
 
-        .composer input::placeholder { color: #9eb5d8; }
+        .prompt-box input::placeholder {
+          color: #64748b;
+        }
 
-        .composer-action, .send-action {
-          width: 39px;
-          height: 39px;
-          flex-shrink: 0;
-          display: grid;
-          place-items: center;
-          border: 0;
+        .dock-icon {
+          background: transparent;
+          border: none;
+          color: #cbd5e1;
+          width: 36px;
+          height: 36px;
           border-radius: 50%;
-          color: #c6ddff;
-          background: rgba(4, 14, 36, .65);
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          flex-shrink: 0;
         }
 
-        .plus-action { color: #e5f6ff; }
-        .voice-action { color: #66e2ff; }
-
-        .send-action {
-          background: linear-gradient(135deg, #00bce9, #245aff);
-          color: white;
-          border-radius: 13px;
+        .dock-icon.active-mic {
+          background: rgba(239, 68, 68, 0.2);
+          color: #f87171;
         }
 
-        .disclaimer {
-          text-align: center;
-          margin: 11px 0 0;
-          color: #8299bd;
-          font-size: 10px;
+        .voice-mode-btn,
+        .send-btn {
+          width: 38px;
+          height: 38px;
+          border-radius: 50%;
+          border: none;
+          background: rgba(255, 255, 255, 0.12);
+          color: #ffffff;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          flex-shrink: 0;
         }
 
-        .overlay {
+        .send-btn,
+        .voice-mode-btn.voice-active {
+          background: linear-gradient(135deg, #3b82f6, #7c3aed);
+        }
+
+        .backdrop {
           position: fixed;
           inset: 0;
-          z-index: 10;
+          background: rgba(2, 6, 23, 0.72);
+          z-index: 40;
+          backdrop-filter: blur(4px);
+        }
+
+        .drawer-left {
+          position: fixed;
+          top: 0;
+          bottom: 0;
+          left: 0;
+          width: 290px;
+          max-width: 84vw;
+          background: #0b1120;
+          border-right: 1px solid rgba(255, 255, 255, 0.1);
+          z-index: 50;
           display: flex;
-          background: rgba(2, 6, 20, .66);
-          backdrop-filter: blur(5px);
+          flex-direction: column;
+          justify-content: space-between;
+          padding: 16px;
         }
 
-        .drawer {
-          background: linear-gradient(155deg, rgba(13, 27, 56, .98), rgba(8, 16, 36, .99));
-          border: 1px solid rgba(72, 173, 255, .28);
-          box-shadow: 0 15px 55px rgba(0,0,0,.5), 0 0 28px rgba(0, 130, 255, .09);
-          color: #edf6ff;
-          overflow-y: auto;
-          animation: enter .22s ease-out;
-        }
-
-        .left-drawer {
-          width: min(86vw, 330px);
-          height: 100%;
-          padding: 19px 17px;
-          border-radius: 0 22px 22px 0;
+        .sheet {
+          position: fixed;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          max-width: 560px;
+          margin: 0 auto;
+          background: #0b1120;
+          border-top: 1px solid rgba(255, 255, 255, 0.12);
+          border-radius: 22px 22px 0 0;
+          z-index: 50;
+          padding: 18px 18px 28px;
         }
 
         .drawer-header {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 12px;
-          margin-bottom: 20px;
+          margin-bottom: 14px;
         }
 
-        .drawer-brand {
+        .sheet-title {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          font-weight: 600;
+          font-size: 16px;
+        }
+
+        .drawer-list {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          overflow-y: auto;
+        }
+
+        .drawer-item {
           display: flex;
           align-items: center;
-          gap: 9px;
-          font-size: 17px;
-          font-weight: 800;
-          letter-spacing: 1.5px;
+          gap: 12px;
+          padding: 11px 12px;
+          border-radius: 12px;
+          background: transparent;
+          border: none;
+          color: #e2e8f0;
+          font-size: 14px;
+          cursor: pointer;
+          text-align: left;
         }
 
-        .drawer-brand span { color: #48dfff; font-size: 25px; }
+        .drawer-item:hover {
+          background: rgba(255, 255, 255, 0.07);
+        }
 
-        .drawer-search {
-          min-height: 43px;
+        .drawer-item.danger {
+          color: #f87171;
+        }
+
+        .item-label {
+          flex: 1;
+        }
+
+        .pill-badge {
+          font-size: 11px;
+          padding: 2px 8px;
+          border-radius: 999px;
+          background: rgba(96, 165, 250, 0.18);
+          color: #93c5fd;
+        }
+
+        .drawer-footer {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          padding-top: 12px;
+          border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .upgrade-card {
           display: flex;
           align-items: center;
           gap: 10px;
-          padding: 0 13px;
-          margin-bottom: 16px;
-          color: #9cb2d2;
-          background: rgba(35, 62, 105, .35);
-          border: 1px solid rgba(115, 166, 255, .17);
-          border-radius: 25px;
-          font-size: 13px;
-        }
-
-        .navigation { display: flex; flex-direction: column; gap: 4px; }
-
-        .nav-item {
-          min-height: 43px;
-          width: 100%;
-          display: flex;
-          align-items: center;
-          gap: 13px;
-          padding: 0 10px;
-          color: #dceaff;
-          background: transparent;
-          border: 0;
-          border-radius: 11px;
-          text-align: left;
-          font-size: 13px;
-        }
-
-        .nav-item:hover { background: rgba(65, 153, 255, .13); }
-        .nav-item svg { color: #a9c7ec; flex-shrink: 0; }
-        .nav-item span { flex: 1; }
-
-        .nav-item small {
-          padding: 5px 10px;
-          border-radius: 20px;
-          color: #e5f9ff;
-          background: linear-gradient(100deg, #087fdc, #3659e9);
-          font-size: 10px;
-        }
-
-        .drawer-separator {
-          height: 1px;
-          background: rgba(130, 172, 230, .2);
-          margin: 16px 3px;
-        }
-
-        .bottom-navigation { gap: 5px; }
-
-        .account-card {
-          display: flex;
-          align-items: center;
-          gap: 11px;
-          margin-top: 20px;
           padding: 12px;
-          border: 1px solid rgba(111, 160, 255, .2);
           border-radius: 14px;
-          background: rgba(45, 76, 145, .2);
+          border: 1px solid rgba(167, 139, 250, 0.3);
+          background: linear-gradient(135deg, rgba(59, 130, 246, 0.18), rgba(124, 58, 237, 0.22));
+          color: #f8fafc;
+          text-align: left;
+          cursor: pointer;
+        }
+
+        .upgrade-card div {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          font-size: 12px;
+        }
+
+        .upgrade-card span {
+          color: #cbd5e1;
+          font-size: 11px;
+        }
+
+        .profile-row {
+          display: flex;
+          align-items: center;
+          gap: 10px;
         }
 
         .avatar {
-          width: 39px;
-          height: 39px;
-          display: grid;
-          place-items: center;
+          width: 36px;
+          height: 36px;
           border-radius: 50%;
-          color: white;
-          font-size: 18px;
-          font-weight: 800;
-          background: linear-gradient(135deg, #008fff, #4939df);
-          box-shadow: 0 0 16px rgba(0, 125, 255, .35);
+          background: rgba(255, 255, 255, 0.1);
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
 
-        .account-details { flex: 1; }
-        .account-details strong, .account-details small { display: block; }
-        .account-details strong { font-size: 12px; }
-        .account-details small { color: #91a9cd; font-size: 10px; margin-top: 4px; }
-
-        .studio-panel {
-          width: min(94vw, 440px);
-          max-height: 88dvh;
-          margin: auto;
-          padding: 22px;
-          border-radius: 22px;
-          animation-name: popIn;
+        .profile-meta {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          font-size: 13px;
         }
 
-        .options-panel {
-          width: min(88vw, 340px);
-          height: fit-content;
-          max-height: 86dvh;
-          margin: 76px 16px auto auto;
-          padding: 20px;
-          border-radius: 19px;
-          animation-name: popIn;
-        }
-
-        .eyebrow {
-          color: #51dcff;
-          font-size: 10px;
-          font-weight: 700;
-          letter-spacing: 1.7px;
-          margin-bottom: 8px;
-        }
-
-        .drawer h2 {
-          margin: 0;
-          font-size: 24px;
-          letter-spacing: -.6px;
-        }
-
-        .panel-description {
-          color: #9fb5d3;
-          font-size: 12px;
-          line-height: 1.6;
-          margin: 12px 0 19px;
+        .profile-meta span {
+          font-size: 11px;
+          color: #94a3b8;
         }
 
         .studio-grid {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 11px;
+          gap: 10px;
         }
 
         .studio-card {
-          position: relative;
-          min-height: 120px;
           display: flex;
           flex-direction: column;
           align-items: flex-start;
-          justify-content: space-between;
-          gap: 12px;
-          padding: 13px;
-          color: #eaf7ff;
-          background: linear-gradient(145deg, rgba(20, 79, 145, .43), rgba(42, 34, 105, .38));
-          border: 1px solid rgba(76, 177, 255, .3);
-          border-radius: 15px;
+          gap: 10px;
+          padding: 14px;
+          border-radius: 14px;
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          background: rgba(15, 23, 42, 0.8);
+          color: #f8fafc;
+          font-size: 14px;
+          font-weight: 500;
+          cursor: pointer;
           text-align: left;
-          font-size: 12px;
-        }
-
-        .studio-card:hover {
-          border-color: #53dfff;
-          box-shadow: 0 0 18px rgba(0, 164, 255, .15);
         }
 
         .studio-icon {
-          width: 40px;
-          height: 40px;
-          display: grid;
-          place-items: center;
-          color: #51dcff;
-          border-radius: 12px;
-          background: rgba(0, 159, 255, .17);
+          width: 38px;
+          height: 38px;
+          border-radius: 10px;
+          background: rgba(99, 102, 241, 0.2);
+          color: #a5b4fc;
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
 
         .studio-arrow {
-          position: absolute;
-          right: 11px;
-          bottom: 12px;
-          color: #74cfff;
+          color: #64748b;
+          align-self: flex-end;
         }
 
-        .studio-links .nav-item span { flex: 1; }
+        @media (min-width: 768px) {
+          .topbar {
+            padding: 20px 32px;
+          }
 
-        .option-list { gap: 3px; }
-        .delete-item, .delete-item svg { color: #ff7189 !important; }
+          .hero h1 {
+            font-size: 42px;
+          }
 
-        .notice {
-          position: fixed;
-          z-index: 30;
-          left: 50%;
-          bottom: 112px;
-          transform: translateX(-50%);
-          width: max-content;
-          max-width: 90vw;
-          padding: 12px 17px;
-          border: 1px solid rgba(68, 204, 255, .35);
-          border-radius: 13px;
-          background: #142b4b;
-          color: #eaf8ff;
-          text-align: center;
-          font-size: 12px;
-          box-shadow: 0 8px 30px rgba(0,0,0,.4);
+          .workspace {
+            padding-bottom: 130px;
+          }
         }
 
-        @keyframes enter {
-          from { opacity: 0; transform: translateX(-18px); }
-          to { opacity: 1; transform: translateX(0); }
-        }
+        @media (max-width: 380px) {
+          .hero h1 {
+            font-size: 27px;
+          }
 
-        @keyframes popIn {
-          from { opacity: 0; transform: scale(.96); }
-          to { opacity: 1; transform: scale(1); }
-        }
+          .workspace {
+            padding-left: 12px;
+            padding-right: 12px;
+          }
 
-        @media (min-width: 750px) {
-          .workspace { padding-top: 30px; }
-          .creative-trigger { align-self: center; max-width: 850px; width: 100%; }
-          .hero { padding: 10px 0; }
-        }
-
-        @media (max-width: 420px) {
-          .topbar { min-height: 63px; padding: 0 11px; }
-          .brand { font-size: 16px; }
-          .brand-star { font-size: 26px; }
-          .workspace { padding-left: 13px; padding-right: 13px; }
-          .nova-orb { width: 125px; height: 125px; }
-          .orb-core { width: 64px; height: 64px; font-size: 43px; }
-          .hero h1 { font-size: clamp(29px, 8vw, 37px); }
-          .hero p { font-size: 12px; }
-          .create-button, .projects-button { min-height: 43px; padding: 0 13px; font-size: 11px; }
-          .composer-area { padding-left: 10px; padding-right: 10px; }
-          .composer { min-height: 56px; gap: 5px; }
-          .composer-action, .send-action { width: 34px; height: 34px; }
-          .composer input { font-size: 13px; }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          *, *::before, *::after {
-            animation-duration: .01ms !important;
-            transition-duration: .01ms !important;
+          .prompt-dock {
+            padding-left: 9px;
+            padding-right: 9px;
           }
         }
       `}</style>
