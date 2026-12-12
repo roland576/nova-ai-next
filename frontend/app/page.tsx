@@ -1,674 +1,538 @@
 
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from "react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Fingerprint,
+  ShieldCheck,
+  User,
+  Mail,
+  Sparkles,
+  LockKeyhole,
+} from "lucide-react";
 
-type Screen = 'splash' | 'welcome' | 'onboarding' | 'auth';
+type AuthMode = "signin" | "signup";
 
-const introductions = [
-  {
-    number: '01',
-    title: 'One Intelligent World',
-    description:
-      'Connect powerful AI models and bring intelligence together in one unified workspace.',
-    symbol: '✦',
-  },
-  {
-    number: '02',
-    title: 'Your AI Workforce',
-    description:
-      'Create intelligent agents to support business operations, workflows and productivity.',
-    symbol: '◈',
-  },
-  {
-    number: '03',
-    title: 'Imagine. Create. Build.',
-    description:
-      'Explore creative tools, intelligent automation and a new world of possibilities.',
-    symbol: '✧',
-  },
-];
+const SPLASH_DURATION = 6000;
 
-export default function Home() {
-  const [screen, setScreen] = useState<Screen>('splash');
-  const [introIndex, setIntroIndex] = useState(0);
-  const [accountMode, setAccountMode] = useState<'login' | 'signup'>('login');
+export default function NovaWelcome() {
+  const [showSplash, setShowSplash] = useState(true);
+  const [mode, setMode] = useState<AuthMode>("signin");
+
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+  const [savedEmail, setSavedEmail] = useState(false);
+  const [message, setMessage] = useState("");
 
   useEffect(() => {
-    let duration = 0;
+    const storedEmail = localStorage.getItem("nova_saved_email");
 
-    if (screen === 'splash') duration = 3200;
-    if (screen === 'welcome') duration = 2600;
-    if (screen === 'onboarding') duration = 4200;
+    if (storedEmail) {
+      setEmail(storedEmail);
+      setSavedEmail(true);
+    }
 
-    if (!duration) return;
+    const timer = window.setTimeout(() => {
+      setShowSplash(false);
+    }, SPLASH_DURATION);
 
-    const timer = setTimeout(() => {
-      if (screen === 'splash') {
-        setScreen('welcome');
-      } else if (screen === 'welcome') {
-        setScreen('onboarding');
-      } else if (screen === 'onboarding') {
-        if (introIndex < introductions.length - 1) {
-          setIntroIndex((previous) => previous + 1);
-        } else {
-          setScreen('auth');
-        }
-      }
-    }, duration);
+    return () => window.clearTimeout(timer);
+  }, []);
 
-    return () => clearTimeout(timer);
-  }, [screen, introIndex]);
+  const handleEmailChange = (value: string) => {
+    setEmail(value);
+    setMessage("");
+
+    const storedEmail = localStorage.getItem("nova_saved_email");
+
+    setSavedEmail(
+      Boolean(
+        storedEmail &&
+          value.trim().toLowerCase() === storedEmail.toLowerCase()
+      )
+    );
+  };
+
+  const switchMode = (nextMode: AuthMode) => {
+    setMode(nextMode);
+    setPassword("");
+    setMessage("");
+    setShowPassword(false);
+  };
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanEmail || !password) {
+      setMessage("Please complete all required fields.");
+      return;
+    }
+
+    if (mode === "signup" && password.length < 8) {
+      setMessage("Your password must contain at least 8 characters.");
+      return;
+    }
+
+    if (mode === "signup" && !fullName.trim()) {
+      setMessage("Please enter your full name.");
+      return;
+    }
+
+    // Save the email only. Never store the password in localStorage.
+    if (rememberMe) {
+      localStorage.setItem("nova_saved_email", cleanEmail);
+    } else {
+      localStorage.removeItem("nova_saved_email");
+    }
+
+    // Real account creation and login will be connected to the backend.
+    setMessage(
+      mode === "signup"
+        ? "Your account system is awaiting secure backend connection."
+        : "Secure sign-in is awaiting backend connection."
+    );
+  };
+
+  const handleGoogleSignIn = () => {
+    setMessage(
+      "Google sign-in will be activated when OAuth is connected."
+    );
+  };
 
   return (
-    <main className="nova-screen">
-      <div className="stars">
-        {Array.from({ length: 65 }, (_, i) => (
-          <span
-            key={i}
-            style={{
-              left: `${(i * 37) % 100}%`,
-              top: `${(i * 61) % 100}%`,
-              animationDelay: `${(i % 8) * 0.35}s`,
-              animationDuration: `${2 + (i % 4)}s`,
-            }}
-          />
-        ))}
-      </div>
-
-      <div className="nebula" />
-      <div className="planet planet-one" />
-      <div className="planet planet-two" />
-      <div className="orbit orbit-one" />
-      <div className="orbit orbit-two" />
-      <div className="orbit orbit-three" />
-
-      <div className="energy-core">
-        <div className="core-inner">
-          <span className="core-symbol">✦</span>
-        </div>
-      </div>
-
-      {screen === 'splash' && (
-        <section className="brand screen-content">
-          <div className="brand-mark">N</div>
-          <h1>NOVA <span>AI</span></h1>
-          <p>DREAM. CREATE. INNOVATE.</p>
-          <div className="brand-line" />
-        </section>
-      )}
-
-      {screen === 'welcome' && (
-        <section className="welcome screen-content" key="welcome">
-          <div className="welcome-icon">✦</div>
-          <h1>Welcome to <span>NOVA AI</span></h1>
-          <p>Your intelligent world of creation and innovation.</p>
-          <div className="loading-line">
-            <span />
-          </div>
-          <small>PREPARING YOUR EXPERIENCE</small>
-        </section>
-      )}
-
-      {screen === 'onboarding' && (
-        <section className="onboarding screen-content" key={introIndex}>
-          <div className="onboarding-symbol">
-            {introductions[introIndex].symbol}
-          </div>
-
-          <span className="step-label">
-            INTRODUCTION {introductions[introIndex].number} / 03
-          </span>
-
-          <h1>{introductions[introIndex].title}</h1>
-          <p>{introductions[introIndex].description}</p>
-
-          <div className="progress-dots">
-            {introductions.map((item, index) => (
-              <span
-                key={item.number}
-                className={index === introIndex ? 'active' : ''}
-              />
-            ))}
-          </div>
-
-          <small>YOUR NOVA AI EXPERIENCE</small>
-        </section>
-      )}
-
-      {screen === 'auth' && (
-        <section className="auth-screen screen-content" key="auth">
-          <div className="auth-brand">
-            <div className="small-mark">N</div>
-            <span>NOVA <b>AI</b></span>
-          </div>
-
-          <div className="auth-card">
-            <div className="auth-symbol">✦</div>
-            <h1>
-              {accountMode === 'login'
-                ? 'Welcome back'
-                : 'Create your account'}
-            </h1>
-            <p>
-              {accountMode === 'login'
-                ? 'Sign in to enter your intelligent workspace.'
-                : 'Start your journey with NOVA AI.'}
-            </p>
-
-            {accountMode === 'signup' && (
-              <label>
-                Full name
-                <input type="text" placeholder="Your full name" />
-              </label>
-            )}
-
-            <label>
-              Email address
-              <input type="email" placeholder="Enter your email" />
-            </label>
-
-            <label>
-              Password
-              <input type="password" placeholder="Enter your password" />
-            </label>
-
-            <button
-              className="primary-button"
-              type="button"
-              onClick={() => {}}
-            >
-              {accountMode === 'login' ? 'Sign in' : 'Create account'}
-              <span>→</span>
-            </button>
-
-            <div className="switch-mode">
-              {accountMode === 'login'
-                ? "Don't have an account?"
-                : 'Already have an account?'}
-
-              <button
-                type="button"
-                onClick={() =>
-                  setAccountMode(
-                    accountMode === 'login' ? 'signup' : 'login'
-                  )
-                }
-              >
-                {accountMode === 'login' ? 'Sign up' : 'Sign in'}
-              </button>
-            </div>
-          </div>
-
-          <small className="secure-label">
-            SECURE ACCESS TO YOUR NOVA AI WORKSPACE
-          </small>
-        </section>
-      )}
-
-      <div className="bottom-label">THE FUTURE STARTS HERE</div>
+    <main className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#060914] px-4 py-8 text-white">
 
       <style jsx global>{`
-        * {
-          box-sizing: border-box;
+        @keyframes novaPulse {
+          0%, 100% {
+            transform: rotate(45deg) scale(1);
+            box-shadow: 0 0 35px rgba(56, 189, 248, 0.2);
+          }
+          50% {
+            transform: rotate(45deg) scale(1.07);
+            box-shadow: 0 0 75px rgba(56, 189, 248, 0.55);
+          }
         }
 
-        html, body {
-          margin: 0;
-          min-height: 100%;
-          background: #050713;
+        @keyframes novaOrbit {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
         }
 
-        body {
-          font-family: Arial, sans-serif;
+        @keyframes novaOrbitReverse {
+          from { transform: rotate(360deg); }
+          to { transform: rotate(0deg); }
         }
 
-        .nova-screen {
-          position: relative;
-          min-height: 100svh;
-          overflow: hidden;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background:
-            radial-gradient(ellipse at 50% 48%, #18234b 0%, #0b1026 38%, #050713 78%);
-          color: white;
+        @keyframes novaFade {
+          from {
+            opacity: 0;
+            transform: translateY(12px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
         }
 
-        .stars {
+        @keyframes novaGlow {
+          0%, 100% { opacity: .35; }
+          50% { opacity: .8; }
+        }
+
+        .nova-pulse {
+          animation: novaPulse 6s ease-in-out infinite;
+        }
+
+        .nova-orbit {
+          animation: novaOrbit 30s linear infinite;
+        }
+
+        .nova-orbit-reverse {
+          animation: novaOrbitReverse 38s linear infinite;
+        }
+
+        .nova-fade {
+          animation: novaFade 1s ease-out both;
+        }
+
+        .nova-glow {
+          animation: novaGlow 5s ease-in-out infinite;
+        }
+
+        .nova-stars {
           position: absolute;
           inset: 0;
-        }
-
-        .stars span {
-          position: absolute;
-          width: 2px;
-          height: 2px;
-          border-radius: 50%;
-          background: #dceaff;
-          box-shadow: 0 0 8px #9ccaff;
-          animation: twinkle 3s infinite ease-in-out;
-        }
-
-        .nebula {
-          position: absolute;
-          width: 85vw;
-          height: 85vw;
-          max-width: 750px;
-          max-height: 750px;
-          border-radius: 50%;
-          background: radial-gradient(circle, #5d35c744, #1469a522 45%, transparent 70%);
-          filter: blur(30px);
-          animation: breathe 5s ease-in-out infinite alternate;
-        }
-
-        .planet {
-          position: absolute;
-          border-radius: 50%;
-          filter: blur(1px);
-          opacity: .65;
-        }
-
-        .planet-one {
-          width: 95px;
-          height: 95px;
-          top: 15%;
-          right: 10%;
-          background: radial-gradient(circle at 30% 30%, #b6c8ff, #5362a7 42%, #11172f 75%);
-          box-shadow: 0 0 45px #647dff55;
-        }
-
-        .planet-two {
-          width: 45px;
-          height: 45px;
-          bottom: 20%;
-          left: 12%;
-          background: radial-gradient(circle at 30% 30%, #9ffaff, #276e9e 55%, #10172b);
-          box-shadow: 0 0 30px #42caff66;
-        }
-
-        .orbit {
-          position: absolute;
-          width: min(78vw, 560px);
-          height: min(78vw, 560px);
-          border: 1px solid #8b9dff38;
-          border-radius: 50%;
-        }
-
-        .orbit-one {
-          animation: rotate 18s linear infinite;
-        }
-
-        .orbit-two {
-          width: min(66vw, 470px);
-          height: min(66vw, 470px);
-          border-color: #54dfff55;
-          transform: rotateX(65deg);
-          animation: rotate 13s linear infinite reverse;
-        }
-
-        .orbit-three {
-          width: min(90vw, 640px);
-          height: min(42vw, 300px);
-          border-color: #a78bfa35;
-          transform: rotate(-25deg);
-          animation: rotate 22s linear infinite;
-        }
-
-        .energy-core {
-          position: absolute;
-          width: 145px;
-          height: 145px;
-          border-radius: 50%;
-          display: grid;
-          place-items: center;
-          background: radial-gradient(circle, #8ceaff 0%, #586bff 18%, #743bdf55 48%, transparent 72%);
-          filter: drop-shadow(0 0 35px #5b8cff);
-          animation: pulse 2.5s ease-in-out infinite;
-        }
-
-        .core-inner {
-          width: 68px;
-          height: 68px;
-          display: grid;
-          place-items: center;
-          border: 1px solid #c8eaffbb;
-          border-radius: 50%;
-          background: #17234b;
-          box-shadow: 0 0 35px #56cfff99, inset 0 0 20px #758aff66;
-        }
-
-        .core-symbol {
-          font-size: 34px;
-          color: #dffaff;
-        }
-
-        .screen-content {
-          position: relative;
-          z-index: 5;
-          width: 100%;
-          padding: 24px;
-          text-align: center;
-          animation: screenReveal .8s ease both;
-        }
-
-        .brand {
-          transition: opacity .5s ease;
-        }
-
-        .brand-mark {
-          width: 58px;
-          height: 58px;
-          margin: 0 auto 18px;
-          display: grid;
-          place-items: center;
-          border: 1px solid #9ceaff;
-          border-radius: 18px;
-          color: #c8f7ff;
-          font-size: 36px;
-          font-weight: 800;
-          background: #15234a99;
-          box-shadow: 0 0 30px #42caff66;
-        }
-
-        .brand h1 {
-          margin: 0;
-          font-size: clamp(38px, 10vw, 62px);
-          letter-spacing: 9px;
-          font-weight: 800;
-          text-shadow: 0 0 25px #8a9fff88;
-        }
-
-        .brand h1 span,
-        .welcome h1 span,
-        .auth-brand b {
-          color: #78dcff;
-        }
-
-        .brand p {
-          margin-top: 15px;
-          color: #aab9e7;
-          font-size: 11px;
-          letter-spacing: 5px;
-        }
-
-        .brand-line {
-          width: 100px;
-          height: 2px;
-          margin: 25px auto;
-          background: linear-gradient(90deg, transparent, #7be5ff, #a88bff, transparent);
-          box-shadow: 0 0 15px #69cfff;
-        }
-
-        .welcome-icon {
-          color: #85eaff;
-          font-size: 42px;
-          text-shadow: 0 0 25px #63dfff;
-        }
-
-        .welcome h1 {
-          font-size: clamp(27px, 7vw, 42px);
-          margin: 18px 0 12px;
-        }
-
-        .welcome p,
-        .onboarding p {
-          color: #b5c4e9;
-          font-size: 14px;
-          line-height: 1.8;
-          max-width: 420px;
-          margin: 0 auto;
-        }
-
-        .loading-line {
-          width: 145px;
-          height: 3px;
-          margin: 35px auto 13px;
-          background: #26345c;
-          overflow: hidden;
-          border-radius: 10px;
-        }
-
-        .loading-line span {
-          display: block;
-          height: 100%;
-          background: #78dcff;
-          animation: loading 2.5s linear forwards;
-        }
-
-        .screen-content small {
-          display: block;
-          color: #8295bf;
-          font-size: 9px;
-          letter-spacing: 3px;
-          margin-top: 18px;
-        }
-
-        .onboarding-symbol {
-          width: 95px;
-          height: 95px;
-          margin: 0 auto 30px;
-          display: grid;
-          place-items: center;
-          border: 1px solid #78dcff99;
-          border-radius: 28px;
-          color: #a8efff;
-          font-size: 52px;
-          background: #182750bb;
-          box-shadow: 0 0 45px #4b8cff55;
-        }
-
-        .step-label {
-          color: #81dfff;
-          font-size: 10px;
-          letter-spacing: 4px;
-        }
-
-        .onboarding h1 {
-          font-size: clamp(27px, 7vw, 43px);
-          margin: 20px 0 14px;
-        }
-
-        .progress-dots {
-          display: flex;
-          justify-content: center;
-          gap: 10px;
-          margin-top: 38px;
-        }
-
-        .progress-dots span {
-          width: 8px;
-          height: 8px;
-          border-radius: 10px;
-          background: #465477;
-          transition: all .4s ease;
-        }
-
-        .progress-dots span.active {
-          width: 30px;
-          background: #78dcff;
-          box-shadow: 0 0 12px #78dcff;
-        }
-
-        .auth-screen {
-          max-width: 460px;
-          margin: auto;
-          padding-top: 45px;
-          padding-bottom: 45px;
-        }
-
-        .auth-brand {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 12px;
-          font-size: 22px;
-          font-weight: 800;
-          letter-spacing: 3px;
-          margin-bottom: 25px;
-        }
-
-        .small-mark {
-          width: 38px;
-          height: 38px;
-          display: grid;
-          place-items: center;
-          border: 1px solid #78dcff;
-          border-radius: 12px;
-          color: #bcefff;
-          box-shadow: 0 0 18px #42caff55;
-        }
-
-        .auth-card {
-          padding: 28px 22px;
-          text-align: left;
-          border: 1px solid #647dba55;
-          border-radius: 22px;
-          background: #101a36dd;
-          box-shadow: 0 15px 55px #0008;
-          backdrop-filter: blur(15px);
-        }
-
-        .auth-symbol {
-          color: #78dcff;
-          font-size: 30px;
-          text-align: center;
-        }
-
-        .auth-card h1 {
-          text-align: center;
-          font-size: 26px;
-          margin: 12px 0;
-        }
-
-        .auth-card > p {
-          color: #aebcdd;
-          text-align: center;
-          font-size: 13px;
-          line-height: 1.6;
-          margin-bottom: 25px;
-        }
-
-        .auth-card label {
-          display: block;
-          color: #c6d6f4;
-          font-size: 12px;
-          margin-top: 16px;
-        }
-
-        .auth-card input {
-          width: 100%;
-          margin-top: 8px;
-          padding: 14px;
-          border: 1px solid #53658c88;
-          border-radius: 11px;
-          background: #080f23;
-          color: white;
-          outline: none;
-          font-size: 14px;
-        }
-
-        .auth-card input:focus {
-          border-color: #78dcff;
-          box-shadow: 0 0 12px #78dcff33;
-        }
-
-        .primary-button {
-          width: 100%;
-          margin-top: 24px;
-          padding: 15px;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          border: none;
-          border-radius: 11px;
-          color: #061124;
-          font-size: 14px;
-          font-weight: 800;
-          background: linear-gradient(100deg, #78dcff, #a99aff);
-        }
-
-        .primary-button span {
-          font-size: 20px;
-        }
-
-        .switch-mode {
-          color: #aebcdd;
-          text-align: center;
-          font-size: 12px;
-          margin-top: 22px;
-        }
-
-        .switch-mode button {
-          border: none;
-          background: transparent;
-          color: #78dcff;
-          font-weight: 700;
-          margin-left: 5px;
-        }
-
-        .secure-label {
-          margin-top: 25px;
-        }
-
-        .bottom-label {
-          position: absolute;
-          z-index: 6;
-          bottom: 22px;
-          color: #8394bd;
-          font-size: 9px;
-          letter-spacing: 4px;
-          text-align: center;
-          width: 100%;
-        }
-
-        @keyframes twinkle {
-          0%, 100% { opacity: .25; transform: scale(.7); }
-          50% { opacity: 1; transform: scale(1.5); }
-        }
-
-        @keyframes breathe {
-          from { transform: scale(.85); opacity: .55; }
-          to { transform: scale(1.15); opacity: 1; }
-        }
-
-        @keyframes rotate {
-          to { rotate: 360deg; }
-        }
-
-        @keyframes pulse {
-          0%, 100% { transform: scale(.9); opacity: .75; }
-          50% { transform: scale(1.12); opacity: 1; }
-        }
-
-        @keyframes screenReveal {
-          from { opacity: 0; transform: translateY(20px) scale(.97); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-
-        @keyframes loading {
-          from { width: 0; }
-          to { width: 100%; }
-        }
-
-        @media (max-width: 380px) {
-          .auth-card {
-            padding: 22px 16px;
-          }
-
-          .onboarding-symbol {
-            width: 78px;
-            height: 78px;
-          }
+          background-image:
+            radial-gradient(1.5px 1.5px at 20% 30%, rgba(255,255,255,.7), transparent),
+            radial-gradient(1px 1px at 70% 20%, rgba(186,230,253,.6), transparent),
+            radial-gradient(1.5px 1.5px at 40% 80%, rgba(255,255,255,.6), transparent),
+            radial-gradient(1px 1px at 85% 65%, rgba(186,230,253,.7), transparent);
+          background-size: 350px 350px;
         }
 
         @media (prefers-reduced-motion: reduce) {
-          *, *::before, *::after {
-            animation-duration: .01ms !important;
-            transition-duration: .01ms !important;
+          .nova-pulse,
+          .nova-orbit,
+          .nova-orbit-reverse,
+          .nova-fade,
+          .nova-glow {
+            animation: none !important;
           }
         }
       `}</style>
+
+      {/* Ambient background */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="nova-stars" />
+
+        <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-indigo-600/20 blur-[100px]" />
+
+        <div className="absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-cyan-500/15 blur-[100px]" />
+
+        <div className="nova-glow absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-500/5 blur-[90px]" />
+      </div>
+
+      {/* SPLASH SCREEN */}
+      {showSplash && (
+        <section className="nova-fade relative z-10 flex min-h-[82vh] w-full max-w-md flex-col items-center justify-between py-8 text-center">
+
+          <div className="flex items-center gap-3">
+            <NovaDiamond className="h-6 w-6 text-sky-400" />
+
+            <span className="text-sm font-semibold tracking-[0.35em] text-slate-200">
+              NOVA AI
+            </span>
+          </div>
+
+          <div className="my-auto flex flex-col items-center">
+
+            <div className="relative mb-10 flex h-64 w-64 items-center justify-center">
+
+              <div className="nova-orbit absolute inset-0 rounded-full border border-sky-400/20" />
+
+              <div className="nova-orbit-reverse absolute inset-5 rounded-full border border-indigo-400/20" />
+
+              <div className="absolute inset-10 rounded-full border border-cyan-300/10" />
+
+              <div className="nova-pulse relative flex h-28 w-28 items-center justify-center rounded-3xl border border-sky-300/50 bg-sky-400/10 backdrop-blur-md">
+
+                <NovaDiamond className="h-14 w-14 -rotate-45 text-sky-300 drop-shadow-[0_0_18px_rgba(125,211,252,0.9)]" />
+
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.4em] text-sky-300">
+                Intelligence. Creation. Control.
+              </p>
+
+              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                Welcome to <span className="text-sky-300">NOVA AI</span>
+              </h1>
+
+              <p className="mx-auto max-w-xs text-sm leading-7 text-slate-400">
+                Your intelligent business operating system.
+                One platform. Endless possibilities.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <p className="text-sm font-medium tracking-wide text-sky-300">
+              Think of it, build it here.
+            </p>
+
+            <p className="text-[10px] uppercase tracking-[0.3em] text-slate-600">
+              The future of intelligent business
+            </p>
+          </div>
+        </section>
+      )}
+
+      {/* AUTHENTICATION SCREEN */}
+      {!showSplash && (
+        <section className="nova-fade relative z-10 w-full max-w-md">
+
+          <div className="mb-7 text-center">
+
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-400/30 bg-sky-400/10 shadow-lg shadow-sky-500/10">
+              <NovaDiamond className="h-8 w-8 text-sky-300" />
+            </div>
+
+            <h1 className="text-2xl font-bold tracking-tight">
+              {mode === "signin" ? "Welcome back" : "Create your account"}
+            </h1>
+
+            <p className="mt-2 text-sm text-slate-400">
+              {mode === "signin"
+                ? "Continue your journey with NOVA AI."
+                : "Create your NOVA AI account and get started."}
+            </p>
+          </div>
+
+          <div className="rounded-3xl border border-white/10 bg-[#11172b]/90 p-6 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-8">
+
+            {/* Sign in / Sign up selector */}
+            <div className="mb-6 grid grid-cols-2 rounded-xl border border-white/10 bg-[#090f1e] p-1">
+              <button
+                type="button"
+                onClick={() => switchMode("signin")}
+                className={`rounded-lg py-2.5 text-sm font-semibold transition ${
+                  mode === "signin"
+                    ? "bg-sky-400 text-slate-950"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                Sign In
+              </button>
+
+              <button
+                type="button"
+                onClick={() => switchMode("signup")}
+                className={`rounded-lg py-2.5 text-sm font-semibold transition ${
+                  mode === "signup"
+                    ? "bg-sky-400 text-slate-950"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                Create Account
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+
+              {mode === "signup" && (
+                <div>
+                  <label className="mb-2 block text-xs font-medium text-slate-300">
+                    Full name
+                  </label>
+
+                  <div className="relative">
+                    <User className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+
+                    <input
+                      type="text"
+                      required
+                      autoComplete="name"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="Enter your full name"
+                      className="w-full rounded-xl border border-white/10 bg-[#090f1e] py-3.5 pl-11 pr-4 text-sm outline-none transition focus:border-sky-400"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className="mb-2 block text-xs font-medium text-slate-300">
+                  Email address
+                </label>
+
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+
+                  <input
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => handleEmailChange(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full rounded-xl border border-white/10 bg-[#090f1e] py-3.5 pl-11 pr-11 text-sm outline-none transition focus:border-sky-400"
+                  />
+
+                  {savedEmail && mode === "signin" && (
+                    <CheckCircle2 className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-sky-400" />
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-2 block text-xs font-medium text-slate-300">
+                  Password
+                </label>
+
+                <div className="relative">
+                  <LockKeyhole className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    required
+                    minLength={mode === "signup" ? 8 : undefined}
+                    autoComplete={
+                      mode === "signup"
+                        ? "new-password"
+                        : "current-password"
+                    }
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setMessage("");
+                    }}
+                    placeholder="Enter your password"
+                    className="w-full rounded-xl border border-white/10 bg-[#090f1e] py-3.5 pl-11 pr-12 text-sm outline-none transition focus:border-sky-400"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-sky-300"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+
+                {mode === "signup" && (
+                  <p className="mt-2 text-[11px] text-slate-500">
+                    Use at least 8 characters.
+                  </p>
+                )}
+              </div>
+
+              {mode === "signin" && (
+                <div className="flex items-center justify-between gap-2 pt-1">
+
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-400">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                      className="h-4 w-4 accent-sky-400"
+                    />
+                    Remember my email
+                  </label>
+
+                  <span className="text-[11px] text-slate-500">
+                    30-day session planned
+                  </span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="mt-3 flex w-full items-center justify-between rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 px-5 py-4 text-sm font-bold text-slate-950 shadow-lg shadow-sky-500/20 transition hover:brightness-110 active:scale-[0.99]"
+              >
+                <span className="flex-1 text-center">
+                  {mode === "signin" ? "Sign In to NOVA AI" : "Create My Account"}
+                </span>
+
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </form>
+
+            {message && (
+              <div
+                role="status"
+                className="mt-4 rounded-xl border border-sky-400/20 bg-sky-400/10 p-3 text-center text-xs leading-5 text-sky-200"
+              >
+                {message}
+              </div>
+            )}
+
+            <div className="my-6 flex items-center gap-3">
+              <div className="h-px flex-1 bg-white/10" />
+              <span className="text-[10px] uppercase tracking-widest text-slate-500">
+                Or continue with
+              </span>
+              <div className="h-px flex-1 bg-white/10" />
+            </div>
+
+            {/* Google OAuth placeholder */}
+            <button
+              type="button"
+              onClick={handleGoogleSignIn}
+              className="flex w-full items-center justify-center gap-3 rounded-xl border border-white/10 bg-[#090f1e] px-4 py-3.5 text-sm font-medium text-slate-200 transition hover:border-sky-400/40 hover:bg-white/5"
+            >
+              <GoogleIcon />
+              Continue with Google
+            </button>
+
+            {/* Biometric integration placeholder */}
+            <div className="mt-5 rounded-xl border border-white/10 bg-[#090f1e]/80 p-4">
+
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-400/10">
+                  <Fingerprint className="h-5 w-5 text-sky-300" />
+                </div>
+
+                <div className="flex-1">
+                  <p className="text-xs font-semibold text-slate-200">
+                    Device biometrics
+                  </p>
+
+                  <p className="mt-1 text-[10px] text-slate-500">
+                    Fingerprint or face verification
+                  </p>
+                </div>
+
+                <ShieldCheck className="h-5 w-5 text-slate-500" />
+              </div>
+
+              <p className="mt-3 text-[10px] leading-5 text-slate-500">
+                Secure biometric sign-in will be enabled after backend and
+                device authentication setup.
+              </p>
+            </div>
+
+            <p className="mt-6 text-center text-[10px] leading-5 text-slate-500">
+              By continuing, you agree to NOVA AI's Terms of Service
+              and Privacy Policy.
+            </p>
+          </div>
+
+          <div className="mt-6 flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest text-slate-600">
+            <Sparkles className="h-3.5 w-3.5" />
+            Built for intelligent business
+          </div>
+        </section>
+      )}
     </main>
+  );
+}
+
+function NovaDiamond({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
+      <path d="M12 1L14.8 9.2L23 12L14.8 14.8L12 23L9.2 14.8L1 12L9.2 9.2L12 1Z" />
+    </svg>
+  );
+}
+
+function GoogleIcon() {
+  return (
+    <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.5 12.3c0-.8-.1-1.7-.2-2.5H12v4.8h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.8z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.1 7.4 24 12 24z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.8z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"
+      />
+    </svg>
   );
 }
