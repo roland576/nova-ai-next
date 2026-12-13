@@ -1,19 +1,23 @@
 
 export type MovieCategory =
-  | 'Action'
-  | 'Horror'
-  | 'Comedy'
-  | 'Cartoon'
-  | 'Sci-Fi'
-  | 'Adventure'
-  | 'Drama'
-  | 'Romance'
-  | 'Documentary'
-  | 'Fantasy'
   | 'Advertisement'
-  | 'Custom';
+  | 'Film'
+  | 'Documentary'
+  | 'Social Media'
+  | 'Promotional';
 
-export interface MovieCharacter {
+export type AspectRatio = '16:9' | '9:16' | '1:1' | '4:3';
+
+export type VideoQuality = '720p Draft' | '1080p HD' | '4K Cinema';
+
+export type RenderStatus =
+  | 'idle'
+  | 'preparing'
+  | 'rendering'
+  | 'completed'
+  | 'error';
+
+export interface CharacterAsset {
   id: string;
   name: string;
   role: string;
@@ -21,37 +25,64 @@ export interface MovieCharacter {
   appearance?: string;
   clothing?: string;
   voice?: string;
+  thumbnail?: string;
 }
 
-export interface MovieScene {
+export interface SceneItem {
   id: string;
-  name: string;
-  category: string;
-  description?: string;
+  title: string;
+  name?: string;
+  description: string;
   location?: string;
-  timeOfDay?: string;
-  weather?: string;
+  duration: number;
+  transition?: string;
+  thumbnail?: string;
 }
 
-export interface MovieMusic {
+export interface MusicTrack {
   id: string;
   title: string;
   category: string;
   description?: string;
   license?: string;
   canUseCommercially?: boolean;
+  previewUrl?: string;
+}
+
+export interface ExportSettings {
+  format: 'MP4' | 'MOV' | 'WEBM';
+  resolution: string;
+  aspectRatio: AspectRatio;
+  frameRate: string;
+  includeSubtitles: boolean;
 }
 
 export interface MovieSettings {
-  duration: string;
-  sceneCount: string;
-  aspectRatio: string;
-  resolution: string;
+  aspectRatio: AspectRatio;
+  duration: number;
+  quality: VideoQuality;
+}
+
+export interface TemplatePreset {
+  id: string;
+  name: string;
+  category: MovieCategory;
+  description: string;
+  defaultPrompt: string;
+  aspectRatio: AspectRatio;
+  duration: number;
   visualStyle: string;
-  language: string;
-  subtitles: boolean;
-  frameRate: string;
-  platform: string;
+  thumbnail?: string;
+}
+
+export interface RenderJob {
+  id: string;
+  status: RenderStatus;
+  progress: number;
+  message: string;
+  createdAt: string;
+  videoUrl?: string;
+  error?: string;
 }
 
 export interface MovieMedia {
@@ -61,6 +92,24 @@ export interface MovieMedia {
   fileType: string;
   fileSize: number;
   url?: string;
+}
+
+export interface MovieProject {
+  id: string;
+  title: string;
+  prompt: string;
+  category: MovieCategory | '';
+  aspectRatio: AspectRatio;
+  duration: number;
+  quality: VideoQuality;
+  characters: CharacterAsset[];
+  scenes: SceneItem[];
+  music: MusicTrack[];
+  media: MovieMedia[];
+  exportSettings: ExportSettings;
+  renderJob: RenderJob | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface MovieTimelineScene {
@@ -84,25 +133,6 @@ export type MovieProductionStatus =
   | 'completed'
   | 'error';
 
-export interface MovieProject {
-  id: string;
-  title: string;
-  idea: string;
-  category: MovieCategory | '';
-  characters: MovieCharacter[];
-  scenes: MovieScene[];
-  music: MovieMusic[];
-  settings: MovieSettings;
-  media: MovieMedia[];
-  timeline: MovieTimelineScene[];
-  productionTasks: MovieProductionTask[];
-  productionStatus: MovieProductionStatus;
-  productionProgress: number;
-  currentStep: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface MovieTemplate {
   id: string;
   name: string;
@@ -112,10 +142,4 @@ export interface MovieTemplate {
   isCustom?: boolean;
 }
 
-export interface MovieExportOptions {
-  format: 'MP4' | 'MOV' | 'WEBM';
-  resolution: string;
-  aspectRatio: string;
-  frameRate: string;
-  includeSubtitles: boolean;
-}
+export interface MovieExportOptions extends ExportSettings {}
