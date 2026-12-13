@@ -1,134 +1,76 @@
 
 'use client';
 
-import React, { useState } from 'react';
-
-export type ProductionStatus =
-  | 'not-started'
-  | 'preparing'
-  | 'generating'
-  | 'completed'
-  | 'error';
-
-export interface ProductionTask {
-  id: string;
-  title: string;
-  description: string;
-  completed: boolean;
-}
+import React from 'react';
+import type {
+  MovieProductionTask,
+  MovieProductionStatus,
+} from '../types/movie';
 
 interface MovieProductionProps {
   movieTitle: string;
-  tasks?: ProductionTask[];
-  onTasksChange?: (tasks: ProductionTask[]) => void;
-  status?: ProductionStatus;
-  progress?: number;
-  onStartProduction?: () => void;
-  onCancelProduction?: () => void;
+  tasks: MovieProductionTask[];
+  onTasksChange: (tasks: MovieProductionTask[]) => void;
+  status: MovieProductionStatus;
+  progress: number;
+  onStartProduction: () => void;
+  onCancelProduction: () => void;
   errorMessage?: string;
 }
 
-const defaultTasks: ProductionTask[] = [
-  {
-    id: 'script',
-    title: 'Story and script',
-    description: 'Prepare the movie storyline and script.',
-    completed: false,
-  },
-  {
-    id: 'characters',
-    title: 'Characters',
-    description: 'Confirm the selected fictional characters.',
-    completed: false,
-  },
-  {
-    id: 'scenes',
-    title: 'Scenes and backgrounds',
-    description: 'Prepare the selected movie environments.',
-    completed: false,
-  },
-  {
-    id: 'music',
-    title: 'Music and sound',
-    description: 'Confirm music, sound effects and voiceovers.',
-    completed: false,
-  },
-  {
-    id: 'media',
-    title: 'Uploaded media',
-    description: 'Review uploaded images, videos and documents.',
-    completed: false,
-  },
-  {
-    id: 'settings',
-    title: 'Movie settings',
-    description: 'Confirm duration, quality and aspect ratio.',
-    completed: false,
-  },
-];
+const statusLabels: Record<MovieProductionStatus, string> = {
+  'not-started': 'Not started',
+  preparing: 'Preparing',
+  generating: 'Generating',
+  completed: 'Completed',
+  error: 'Error',
+};
+
+const statusColors: Record<MovieProductionStatus, string> = {
+  'not-started': '#94a3b8',
+  preparing: '#fbbf24',
+  generating: '#60a5fa',
+  completed: '#34d399',
+  error: '#f87171',
+};
+
+const statusDescriptions: Record<MovieProductionStatus, string> = {
+  'not-started': 'Your movie is waiting for production.',
+  preparing: 'Your production setup is being prepared.',
+  generating: 'Your movie generation process is running.',
+  completed: 'Production has been marked as completed.',
+  error: 'Production encountered a problem.',
+};
 
 export default function MovieProduction({
   movieTitle,
   tasks,
   onTasksChange,
-  status = 'not-started',
-  progress = 0,
+  status,
+  progress,
   onStartProduction,
   onCancelProduction,
   errorMessage,
 }: MovieProductionProps) {
-  const [localTasks, setLocalTasks] =
-    useState<ProductionTask[]>(defaultTasks);
-
-  const currentTasks = tasks ?? localTasks;
-
-  const updateTasks = (updated: ProductionTask[]) => {
-    if (onTasksChange) {
-      onTasksChange(updated);
-    } else {
-      setLocalTasks(updated);
-    }
-  };
-
-  const completedCount = currentTasks.filter(
+  const completedCount = tasks.filter(
     (task) => task.completed
   ).length;
 
   const allTasksCompleted =
-    currentTasks.length > 0 &&
-    completedCount === currentTasks.length;
+    tasks.length > 0 && completedCount === tasks.length;
 
-  const safeProgress = Math.max(
-    0,
-    Math.min(100, progress)
-  );
-
-  const statusLabels: Record<ProductionStatus, string> = {
-    'not-started': 'Not started',
-    preparing: 'Preparing',
-    generating: 'Generating',
-    completed: 'Completed',
-    error: 'Error',
-  };
-
-  const statusColors: Record<ProductionStatus, string> = {
-    'not-started': '#94a3b8',
-    preparing: '#fbbf24',
-    generating: '#60a5fa',
-    completed: '#34d399',
-    error: '#f87171',
-  };
-
-  const statusDescriptions: Record<ProductionStatus, string> = {
-    'not-started': 'Your movie is waiting for production.',
-    preparing: 'Your production setup is being prepared.',
-    generating: 'Your movie generation process is running.',
-    completed: 'Production has been marked as completed.',
-    error: 'Production encountered a problem.',
-  };
+  const safeProgress = Math.max(0, Math.min(100, progress));
 
   const isRunning =
     status === 'preparing' || status === 'generating';
+
+  const updateTask = (id: string, completed: boolean) => {
+    onTasksChange(
+      tasks.map((task) =>
+        task.id === id ? { ...task, completed } : task
+      )
+    );
+  };
 
   return (
     <section
@@ -146,13 +88,7 @@ export default function MovieProduction({
           Movie Production
         </h2>
 
-        <p
-          style={{
-            color: '#94a3b8',
-            fontSize: 13,
-            marginTop: 6,
-          }}
-        >
+        <p style={{ color: '#94a3b8', fontSize: 13, marginTop: 6 }}>
           Prepare your project before starting movie production.
         </p>
       </div>
@@ -165,13 +101,7 @@ export default function MovieProduction({
           marginBottom: 20,
         }}
       >
-        <p
-          style={{
-            fontSize: 11,
-            color: '#94a3b8',
-            marginBottom: 6,
-          }}
-        >
+        <p style={{ fontSize: 11, color: '#94a3b8', marginBottom: 6 }}>
           CURRENT PROJECT
         </p>
 
@@ -179,14 +109,7 @@ export default function MovieProduction({
           {movieTitle || 'Untitled Movie'}
         </h3>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            marginTop: 12,
-          }}
-        >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12 }}>
           <span
             style={{
               width: 9,
@@ -196,24 +119,12 @@ export default function MovieProduction({
             }}
           />
 
-          <span
-            style={{
-              color: statusColors[status],
-              fontSize: 13,
-              fontWeight: 600,
-            }}
-          >
+          <span style={{ color: statusColors[status], fontSize: 13, fontWeight: 600 }}>
             {statusLabels[status]}
           </span>
         </div>
 
-        <p
-          style={{
-            color: '#94a3b8',
-            fontSize: 12,
-            marginTop: 7,
-          }}
-        >
+        <p style={{ color: '#94a3b8', fontSize: 12, marginTop: 7 }}>
           {statusDescriptions[status]}
         </p>
       </div>
@@ -230,8 +141,8 @@ export default function MovieProduction({
             Production Checklist
           </h3>
 
-          <span style={{ color: '#60a5fa', fontSize: 12 }}>
-            {completedCount}/{currentTasks.length} completed
+          <span style={{ color: '#67e8f9', fontSize: 12 }}>
+            {completedCount}/{tasks.length} completed
           </span>
         </div>
 
@@ -247,19 +158,15 @@ export default function MovieProduction({
           <div
             style={{
               height: '100%',
-              width: `${
-                currentTasks.length
-                  ? (completedCount / currentTasks.length) * 100
-                  : 0
-              }%`,
-              background: '#3b82f6',
+              width: `${tasks.length ? (completedCount / tasks.length) * 100 : 0}%`,
+              background: '#0891b2',
               transition: 'width 0.2s',
             }}
           />
         </div>
 
         <div style={{ display: 'grid', gap: 10 }}>
-          {currentTasks.map((task) => (
+          {tasks.map((task) => (
             <label
               key={task.id}
               style={{
@@ -269,30 +176,21 @@ export default function MovieProduction({
                 background: '#172033',
                 borderRadius: 10,
                 padding: 13,
-                cursor: 'pointer',
+                cursor: isRunning ? 'not-allowed' : 'pointer',
               }}
             >
               <input
                 type="checkbox"
                 checked={task.completed}
                 disabled={isRunning}
-                onChange={(event) => {
-                  updateTasks(
-                    currentTasks.map((item) =>
-                      item.id === task.id
-                        ? {
-                            ...item,
-                            completed: event.target.checked,
-                          }
-                        : item
-                    )
-                  );
-                }}
+                onChange={(event) =>
+                  updateTask(task.id, event.target.checked)
+                }
                 style={{
                   width: 17,
                   height: 17,
                   marginTop: 2,
-                  accentColor: '#3b82f6',
+                  accentColor: '#06b6d4',
                 }}
               />
 
@@ -300,24 +198,14 @@ export default function MovieProduction({
                 <strong
                   style={{
                     fontSize: 13,
-                    textDecoration: task.completed
-                      ? 'line-through'
-                      : 'none',
-                    color: task.completed
-                      ? '#94a3b8'
-                      : '#f8fafc',
+                    textDecoration: task.completed ? 'line-through' : 'none',
+                    color: task.completed ? '#94a3b8' : '#f8fafc',
                   }}
                 >
                   {task.title}
                 </strong>
 
-                <p
-                  style={{
-                    color: '#94a3b8',
-                    fontSize: 11,
-                    marginTop: 4,
-                  }}
-                >
+                <p style={{ color: '#94a3b8', fontSize: 11, marginTop: 4 }}>
                   {task.description}
                 </p>
               </div>
@@ -345,7 +233,7 @@ export default function MovieProduction({
             Generation Progress
           </h3>
 
-          <strong style={{ color: '#60a5fa', fontSize: 13 }}>
+          <strong style={{ color: '#67e8f9', fontSize: 13 }}>
             {safeProgress}%
           </strong>
         </div>
@@ -362,21 +250,15 @@ export default function MovieProduction({
             style={{
               height: '100%',
               width: `${safeProgress}%`,
-              background: '#3b82f6',
+              background: '#0891b2',
               borderRadius: 10,
               transition: 'width 0.3s',
             }}
           />
         </div>
 
-        <p
-          style={{
-            color: '#94a3b8',
-            fontSize: 11,
-            marginTop: 9,
-          }}
-        >
-          Progress will update when the production engine is connected.
+        <p style={{ color: '#94a3b8', fontSize: 11, marginTop: 9 }}>
+          Actual generation progress requires a connected production engine.
         </p>
       </div>
 
@@ -407,18 +289,11 @@ export default function MovieProduction({
             fontSize: 13,
           }}
         >
-          Production marked as completed. Connect the preview and export
-          system to access the finished movie.
+          Production marked as completed. Connect the preview and export system to access the finished movie.
         </div>
       )}
 
-      <div
-        style={{
-          display: 'flex',
-          gap: 10,
-          flexWrap: 'wrap',
-        }}
-      >
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <button
           type="button"
           disabled={!allTasksCompleted || isRunning || status === 'completed'}
@@ -432,7 +307,7 @@ export default function MovieProduction({
             background:
               !allTasksCompleted || isRunning || status === 'completed'
                 ? '#334155'
-                : '#2563eb',
+                : '#0891b2',
             color: 'white',
             fontWeight: 600,
             cursor:
@@ -466,17 +341,8 @@ export default function MovieProduction({
         )}
       </div>
 
-      <p
-        style={{
-          color: '#64748b',
-          fontSize: 11,
-          marginTop: 15,
-          lineHeight: 1.6,
-        }}
-      >
-        This is the production interface. Actual AI movie generation,
-        rendering, storage and export will require backend services and
-        connected AI providers.
+      <p style={{ color: '#64748b', fontSize: 11, marginTop: 15, lineHeight: 1.6 }}>
+        This is the production interface. Actual AI movie generation, rendering, storage and export require connected backend services and AI providers.
       </p>
     </section>
   );
