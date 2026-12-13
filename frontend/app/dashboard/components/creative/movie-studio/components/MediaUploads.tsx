@@ -2,16 +2,12 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-
-export interface MovieMediaFile {
-  id: string;
-  file: File;
-  category: string;
-}
+import type { ChangeEvent, DragEvent } from 'react';
+import type { MovieMedia } from '../types/movie';
 
 interface MediaUploadsProps {
-  files: MovieMediaFile[];
-  onFilesChange: (files: MovieMediaFile[]) => void;
+  files: MovieMedia[];
+  onFilesChange: (files: MovieMedia[]) => void;
 }
 
 const uploadCategories = [
@@ -33,35 +29,35 @@ const uploadCategories = [
     id: 'audio',
     title: 'Music & Audio',
     icon: '🎵',
-    description: 'Upload background music, narration and sound effects.',
+    description: 'Upload music, narration and sound effects.',
     accept: 'audio/*',
   },
   {
     id: 'documents',
     title: 'Scripts & Documents',
     icon: '📄',
-    description: 'Upload scripts, storyboards and production documents.',
+    description: 'Upload scripts, storyboards and documents.',
     accept: '.pdf,.doc,.docx,.txt',
   },
   {
     id: 'characters',
     title: 'Character References',
     icon: '👤',
-    description: 'Upload reference images for fictional characters.',
+    description: 'Upload fictional character reference images.',
     accept: 'image/*',
   },
   {
     id: 'backgrounds',
     title: 'Background Assets',
     icon: '🌄',
-    description: 'Upload backgrounds, scenery and environment images.',
+    description: 'Upload scenery and environment images.',
     accept: 'image/*',
   },
   {
     id: 'other',
     title: 'Other Assets',
     icon: '📦',
-    description: 'Upload other files needed for your movie project.',
+    description: 'Upload other production files.',
     accept: '*/*',
   },
 ];
@@ -79,10 +75,12 @@ export default function MediaUploads({
   )!;
 
   const addFiles = (newFiles: FileList | File[]) => {
-    const additions = Array.from(newFiles).map((file) => ({
+    const additions: MovieMedia[] = Array.from(newFiles).map((file) => ({
       id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-      file,
+      name: file.name,
       category: activeCategory,
+      fileType: file.type || 'application/octet-stream',
+      fileSize: file.size,
     }));
 
     onFilesChange([...files, ...additions]);
@@ -100,8 +98,26 @@ export default function MediaUploads({
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   };
 
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDragging(false);
+    addFiles(event.dataTransfer.files);
+  };
+
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    if (event.target.files) {
+      addFiles(event.target.files);
+    }
+    event.target.value = '';
+  };
+
   const categoryFiles = files.filter(
     (item) => item.category === activeCategory
+  );
+
+  const totalSize = files.reduce(
+    (total, item) => total + item.fileSize,
+    0
   );
 
   return (
@@ -110,7 +126,7 @@ export default function MediaUploads({
       <div>
         <h2 className="text-xl font-bold">Movie Media Uploads</h2>
         <p className="mt-2 text-sm text-slate-400">
-          Add your own images, videos, audio, scripts and other production assets.
+          Add your images, videos, audio, scripts and other production assets.
         </p>
       </div>
 
@@ -146,6 +162,7 @@ export default function MediaUploads({
 
       <div className="rounded-xl border border-white/10 bg-[#0b1220] p-4">
         <h3 className="font-semibold">{currentCategory.title}</h3>
+
         <p className="mt-1 text-xs text-slate-400">
           {currentCategory.description}
         </p>
@@ -156,11 +173,7 @@ export default function MediaUploads({
             setDragging(true);
           }}
           onDragLeave={() => setDragging(false)}
-          onDrop={(event) => {
-            event.preventDefault();
-            setDragging(false);
-            addFiles(event.dataTransfer.files);
-          }}
+          onDrop={handleDrop}
           className={`mt-4 rounded-xl border-2 border-dashed p-6 text-center transition ${
             dragging
               ? 'border-cyan-400 bg-cyan-400/10'
@@ -190,12 +203,7 @@ export default function MediaUploads({
             type="file"
             accept={currentCategory.accept}
             multiple
-            onChange={(event) => {
-              if (event.target.files) {
-                addFiles(event.target.files);
-              }
-              event.target.value = '';
-            }}
+            onChange={handleFileChange}
             className="hidden"
           />
         </div>
@@ -223,17 +231,18 @@ export default function MediaUploads({
             >
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">
-                  {item.file.name}
+                  {item.name}
                 </p>
+
                 <p className="mt-1 text-xs text-slate-400">
-                  {formatSize(item.file.size)}
+                  {formatSize(item.fileSize)} · {item.fileType}
                 </p>
               </div>
 
               <button
                 type="button"
                 onClick={() => removeFile(item.id)}
-                aria-label={`Remove ${item.file.name}`}
+                aria-label={`Remove ${item.name}`}
                 className="shrink-0 rounded-lg border border-red-400/20 px-3 py-2 text-xs text-red-300 hover:bg-red-400/10"
               >
                 Remove
@@ -247,20 +256,20 @@ export default function MediaUploads({
         <h3 className="font-semibold text-cyan-300">
           Project Upload Summary
         </h3>
+
         <p className="mt-2 text-sm text-slate-400">
           Total selected files: {files.length}
         </p>
+
         <p className="mt-1 text-sm text-slate-400">
-          Total size: {formatSize(
-            files.reduce((total, item) => total + item.file.size, 0)
-          )}
+          Total size: {formatSize(totalSize)}
         </p>
       </div>
 
       <p className="text-xs leading-5 text-slate-500">
-        Files are currently selected and managed in this browser session.
-        Permanent storage, upload progress, file validation and cloud processing
-        will be added when the NOVA backend is connected.
+        File metadata is now compatible with the central Movie Studio project.
+        Actual file storage, upload progress and cloud processing still require
+        backend integration.
       </p>
 
     </section>
