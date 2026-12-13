@@ -2,13 +2,7 @@
 'use client';
 
 import React, { useState } from 'react';
-
-export interface MovieTimelineScene {
-  id: string;
-  title: string;
-  duration: number;
-  transition: string;
-}
+import type { MovieTimelineScene } from '../types/movie';
 
 interface MovieTimelineProps {
   scenes: MovieTimelineScene[];
@@ -24,6 +18,7 @@ export default function MovieTimeline({
   );
 
   const [playhead, setPlayhead] = useState(0);
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
 
   const totalDuration = scenes.reduce(
     (total, scene) => total + scene.duration,
@@ -33,6 +28,26 @@ export default function MovieTimeline({
   const selected = scenes.find(
     (scene) => scene.id === selectedScene
   );
+
+  const buttonStyle: React.CSSProperties = {
+    padding: '8px 12px',
+    borderRadius: 8,
+    border: '1px solid #334155',
+    background: '#1e293b',
+    color: '#e2e8f0',
+    cursor: 'pointer',
+  };
+
+  const trackStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 58,
+    padding: 10,
+    borderRadius: 10,
+    background: '#172033',
+    overflowX: 'auto',
+  };
 
   const addScene = () => {
     const newScene: MovieTimelineScene = {
@@ -48,6 +63,7 @@ export default function MovieTimeline({
 
   const duplicateScene = (id: string) => {
     const index = scenes.findIndex((scene) => scene.id === id);
+
     if (index === -1) return;
 
     const original = scenes[index];
@@ -67,6 +83,7 @@ export default function MovieTimeline({
 
   const deleteScene = (id: string) => {
     const updated = scenes.filter((scene) => scene.id !== id);
+
     onScenesChange(updated);
 
     if (selectedScene === id) {
@@ -98,31 +115,9 @@ export default function MovieTimeline({
 
     const updated = [...scenes];
     const [moved] = updated.splice(from, 1);
+
     updated.splice(to, 0, moved);
-
     onScenesChange(updated);
-  };
-
-  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
-
-  const trackStyle: React.CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 8,
-    minHeight: 58,
-    padding: 10,
-    borderRadius: 10,
-    background: '#172033',
-    overflowX: 'auto',
-  };
-
-  const buttonStyle: React.CSSProperties = {
-    padding: '8px 12px',
-    borderRadius: 8,
-    border: '1px solid #334155',
-    background: '#1e293b',
-    color: '#e2e8f0',
-    cursor: 'pointer',
   };
 
   return (
@@ -149,6 +144,7 @@ export default function MovieTimeline({
           <h2 style={{ fontSize: 20, fontWeight: 700 }}>
             Movie Timeline
           </h2>
+
           <p style={{ color: '#94a3b8', fontSize: 13 }}>
             Arrange and manage your movie scenes.
           </p>
@@ -159,7 +155,7 @@ export default function MovieTimeline({
           onClick={addScene}
           style={{
             ...buttonStyle,
-            background: '#2563eb',
+            background: '#0891b2',
             border: 'none',
           }}
         >
@@ -219,6 +215,7 @@ export default function MovieTimeline({
                 if (draggedIndex !== null) {
                   moveScene(draggedIndex, index);
                 }
+
                 setDraggedIndex(null);
               }}
               onDragEnd={() => setDraggedIndex(null)}
@@ -230,17 +227,18 @@ export default function MovieTimeline({
                 cursor: 'grab',
                 background:
                   selectedScene === scene.id
-                    ? '#4338ca'
+                    ? '#155e75'
                     : '#263449',
                 border:
                   selectedScene === scene.id
-                    ? '2px solid #818cf8'
+                    ? '2px solid #67e8f9'
                     : '1px solid #475569',
               }}
             >
               <strong style={{ fontSize: 13 }}>
                 {scene.title}
               </strong>
+
               <p
                 style={{
                   fontSize: 11,
@@ -250,10 +248,11 @@ export default function MovieTimeline({
               >
                 {scene.duration} sec
               </p>
+
               <p
                 style={{
                   fontSize: 10,
-                  color: '#a5b4fc',
+                  color: '#67e8f9',
                   marginTop: 4,
                 }}
               >
@@ -272,6 +271,7 @@ export default function MovieTimeline({
         <h3 style={{ fontSize: 14, marginBottom: 10 }}>
           AUDIO TRACK
         </h3>
+
         <div style={trackStyle}>
           <div
             style={{
@@ -292,6 +292,7 @@ export default function MovieTimeline({
         <h3 style={{ fontSize: 14, marginBottom: 10 }}>
           VOICEOVER TRACK
         </h3>
+
         <div style={trackStyle}>
           <div
             style={{
@@ -324,6 +325,7 @@ export default function MovieTimeline({
             <label style={{ display: 'block', fontSize: 12 }}>
               Scene title
             </label>
+
             <input
               value={selected.title}
               onChange={(event) =>
@@ -345,6 +347,7 @@ export default function MovieTimeline({
             <label style={{ display: 'block', fontSize: 12 }}>
               Duration (seconds)
             </label>
+
             <input
               type="number"
               min="1"
@@ -372,6 +375,7 @@ export default function MovieTimeline({
             <label style={{ display: 'block', fontSize: 12 }}>
               Scene transition
             </label>
+
             <select
               value={selected.transition}
               onChange={(event) =>
@@ -468,8 +472,7 @@ export default function MovieTimeline({
         }}
       >
         Timeline editing interface only. Actual video, music and
-        voiceover processing will be connected to the production
-        engine later.
+        voiceover processing will require the production engine.
       </p>
     </section>
   );
