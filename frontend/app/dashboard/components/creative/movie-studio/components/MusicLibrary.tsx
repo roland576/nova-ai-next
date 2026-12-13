@@ -1,34 +1,106 @@
 
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
+import type { ChangeEvent } from 'react';
+import type { MusicTrack } from '../types/movie';
 
 interface MusicLibraryProps {
-  selectedMusic: string[];
-  onMusicChange: (music: string[]) => void;
+  selectedMusic: MusicTrack[];
+  onMusicChange: (music: MusicTrack[]) => void;
 }
 
-const musicTracks = [
-  { id: 'cinematic', name: 'Cinematic Score', icon: '🎬', category: 'Cinematic', license: 'AI-generated or licensed track' },
-  { id: 'horror', name: 'Horror Atmosphere', icon: '👻', category: 'Horror', license: 'AI-generated or licensed track' },
-  { id: 'suspense', name: 'Suspense & Tension', icon: '🌑', category: 'Suspense', license: 'AI-generated or licensed track' },
-  { id: 'comedy', name: 'Comedy Music', icon: '😂', category: 'Comedy', license: 'AI-generated or licensed track' },
-  { id: 'adventure', name: 'Adventure Music', icon: '🧭', category: 'Adventure', license: 'AI-generated or licensed track' },
-  { id: 'romantic', name: 'Gentle Emotional Score', icon: '🎹', category: 'Drama', license: 'AI-generated or licensed track' },
-  { id: 'action', name: 'Action Soundtrack', icon: '⚡', category: 'Action', license: 'AI-generated or licensed track' },
-  { id: 'documentary', name: 'Documentary Background', icon: '🎧', category: 'Documentary', license: 'AI-generated or licensed track' },
-  { id: 'ambient', name: 'Ambient Background', icon: '🌌', category: 'Ambient', license: 'AI-generated or licensed track' },
+const musicTracks: MusicTrack[] = [
+  {
+    id: 'cinematic',
+    title: 'Cinematic Score',
+    category: 'Cinematic',
+    description: 'Epic background music for movie storytelling.',
+    license: 'Use only with verified licensing.',
+    canUseCommercially: false,
+  },
+  {
+    id: 'horror',
+    title: 'Horror Atmosphere',
+    category: 'Horror',
+    description: 'Atmospheric music for suspenseful scenes.',
+    license: 'Use only with verified licensing.',
+    canUseCommercially: false,
+  },
+  {
+    id: 'suspense',
+    title: 'Suspense and Tension',
+    category: 'Suspense',
+    description: 'Build anticipation and dramatic moments.',
+    license: 'Use only with verified licensing.',
+    canUseCommercially: false,
+  },
+  {
+    id: 'comedy',
+    title: 'Comedy Music',
+    category: 'Comedy',
+    description: 'Light-hearted music for entertaining scenes.',
+    license: 'Use only with verified licensing.',
+    canUseCommercially: false,
+  },
+  {
+    id: 'adventure',
+    title: 'Adventure Music',
+    category: 'Adventure',
+    description: 'Music for exploration and discovery.',
+    license: 'Use only with verified licensing.',
+    canUseCommercially: false,
+  },
+  {
+    id: 'emotional',
+    title: 'Emotional Score',
+    category: 'Drama',
+    description: 'Expressive music for meaningful moments.',
+    license: 'Use only with verified licensing.',
+    canUseCommercially: false,
+  },
+  {
+    id: 'action',
+    title: 'Action Soundtrack',
+    category: 'Action',
+    description: 'Energetic background music for action scenes.',
+    license: 'Use only with verified licensing.',
+    canUseCommercially: false,
+  },
+  {
+    id: 'documentary',
+    title: 'Documentary Background',
+    category: 'Documentary',
+    description: 'Subtle music for informative storytelling.',
+    license: 'Use only with verified licensing.',
+    canUseCommercially: false,
+  },
+  {
+    id: 'ambient',
+    title: 'Ambient Background',
+    category: 'Ambient',
+    description: 'Soft atmospheric background sound.',
+    license: 'Use only with verified licensing.',
+    canUseCommercially: false,
+  },
 ];
 
-const soundEffects = [
-  { id: 'rain', name: 'Rain', icon: '🌧️' },
-  { id: 'thunder', name: 'Thunder', icon: '⛈️' },
-  { id: 'wind', name: 'Wind', icon: '💨' },
-  { id: 'footsteps', name: 'Footsteps', icon: '👣' },
-  { id: 'explosion', name: 'Cinematic Impact', icon: '💥' },
-  { id: 'birds', name: 'Birds & Nature', icon: '🐦' },
-  { id: 'crowd', name: 'Crowd Atmosphere', icon: '👥' },
-  { id: 'door', name: 'Door Sounds', icon: '🚪' },
+const soundEffects: MusicTrack[] = [
+  { id: 'rain', title: 'Rain', category: 'Sound Effect', description: 'Rainfall ambience.' },
+  { id: 'thunder', title: 'Thunder', category: 'Sound Effect', description: 'Thunderstorm ambience.' },
+  { id: 'wind', title: 'Wind', category: 'Sound Effect', description: 'Natural wind ambience.' },
+  { id: 'footsteps', title: 'Footsteps', category: 'Sound Effect', description: 'Walking sound effect.' },
+  { id: 'impact', title: 'Cinematic Impact', category: 'Sound Effect', description: 'A dramatic cinematic impact.' },
+  { id: 'birds', title: 'Birds and Nature', category: 'Sound Effect', description: 'Bird calls and natural ambience.' },
+  { id: 'crowd', title: 'Crowd Atmosphere', category: 'Sound Effect', description: 'Background crowd ambience.' },
+  { id: 'door', title: 'Door Sounds', category: 'Sound Effect', description: 'Door opening and closing sounds.' },
+];
+
+const tabs = [
+  { id: 'music', label: '🎵 Music' },
+  { id: 'effects', label: '🔊 Sound Effects' },
+  { id: 'voice', label: '🎙️ Voiceovers' },
+  { id: 'upload', label: '📁 My Audio' },
 ];
 
 export default function MusicLibrary({
@@ -40,46 +112,85 @@ export default function MusicLibrary({
   const [narration, setNarration] = useState('');
   const [uploadedAudio, setUploadedAudio] = useState<File[]>([]);
 
-  const toggleSelection = (id: string) => {
-    if (selectedMusic.includes(id)) {
-      onMusicChange(selectedMusic.filter((item) => item !== id));
+  const isSelected = (id: string) =>
+    selectedMusic.some((track) => track.id === id);
+
+  const toggleTrack = (track: MusicTrack) => {
+    if (isSelected(track.id)) {
+      onMusicChange(
+        selectedMusic.filter((item) => item.id !== track.id)
+      );
     } else {
-      onMusicChange([...selectedMusic, id]);
+      onMusicChange([...selectedMusic, track]);
     }
   };
 
   const handleAudioUpload = (
-    event: React.ChangeEvent<HTMLInputElement>
+    event: ChangeEvent<HTMLInputElement>
   ) => {
-    const files = Array.from(event.target.files || []);
+    const files = Array.from(event.target.files ?? []);
     setUploadedAudio((previous) => [...previous, ...files]);
     event.target.value = '';
   };
 
+  const removeAudio = (index: number) => {
+    setUploadedAudio((previous) =>
+      previous.filter((_, fileIndex) => fileIndex !== index)
+    );
+  };
+
+  const renderTrack = (track: MusicTrack, icon: string) => {
+    const selected = isSelected(track.id);
+
+    return (
+      <button
+        key={track.id}
+        type="button"
+        onClick={() => toggleTrack(track)}
+        aria-pressed={selected}
+        className={`rounded-xl border p-4 text-left transition ${
+          selected
+            ? 'border-cyan-400 bg-cyan-400/10'
+            : 'border-white/10 bg-[#0b1220] hover:border-cyan-400/50'
+        }`}
+      >
+        <div className="flex items-center justify-between">
+          <span className="text-2xl">{icon}</span>
+          {selected && (
+            <span className="text-xs font-semibold text-cyan-300">
+              ✓ Selected
+            </span>
+          )}
+        </div>
+
+        <h3 className="mt-3 text-sm font-semibold">{track.title}</h3>
+        <p className="mt-1 text-xs text-slate-400">{track.category}</p>
+        <p className="mt-2 text-xs leading-relaxed text-slate-500">
+          {track.description}
+        </p>
+      </button>
+    );
+  };
+
   return (
     <section className="w-full space-y-6 rounded-2xl border border-white/10 bg-[#101a2b] p-5 text-white">
-
       <div>
-        <h2 className="text-xl font-bold">Music & Sound Library</h2>
+        <h2 className="text-xl font-bold">Music and Sound Library</h2>
         <p className="mt-2 text-sm text-slate-400">
-          Choose background music, sound effects and voiceover styles for your movie.
+          Choose music, sound effects, voiceovers and audio files for your movie.
         </p>
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {[
-          { id: 'music', label: '🎵 Music' },
-          { id: 'effects', label: '🔊 Sound Effects' },
-          { id: 'voice', label: '🎙️ Voiceovers' },
-          { id: 'upload', label: '📁 My Audio' },
-        ].map((tab) => (
+        {tabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
+            aria-pressed={activeTab === tab.id}
             className={`rounded-lg px-4 py-2 text-sm transition ${
               activeTab === tab.id
-                ? 'bg-cyan-400 text-slate-950 font-semibold'
+                ? 'bg-cyan-400 font-semibold text-slate-950'
                 : 'border border-white/10 bg-[#0b1220] text-slate-300'
             }`}
           >
@@ -90,59 +201,13 @@ export default function MusicLibrary({
 
       {activeTab === 'music' && (
         <div className="grid gap-3 sm:grid-cols-2">
-          {musicTracks.map((track) => {
-            const selected = selectedMusic.includes(track.id);
-
-            return (
-              <button
-                key={track.id}
-                type="button"
-                onClick={() => toggleSelection(track.id)}
-                aria-pressed={selected}
-                className={`rounded-xl border p-4 text-left transition ${
-                  selected
-                    ? 'border-cyan-400 bg-cyan-400/10'
-                    : 'border-white/10 bg-[#0b1220] hover:border-cyan-400/50'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-2xl">{track.icon}</span>
-                  {selected && <span className="text-cyan-300">✓ Selected</span>}
-                </div>
-                <h3 className="mt-3 text-sm font-semibold">{track.name}</h3>
-                <p className="mt-1 text-xs text-slate-400">{track.category}</p>
-                <p className="mt-2 text-xs text-slate-500">{track.license}</p>
-              </button>
-            );
-          })}
+          {musicTracks.map((track) => renderTrack(track, '🎵'))}
         </div>
       )}
 
       {activeTab === 'effects' && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {soundEffects.map((effect) => {
-            const selected = selectedMusic.includes(effect.id);
-
-            return (
-              <button
-                key={effect.id}
-                type="button"
-                onClick={() => toggleSelection(effect.id)}
-                aria-pressed={selected}
-                className={`rounded-xl border p-4 text-center ${
-                  selected
-                    ? 'border-cyan-400 bg-cyan-400/10'
-                    : 'border-white/10 bg-[#0b1220]'
-                }`}
-              >
-                <span className="text-2xl">{effect.icon}</span>
-                <p className="mt-2 text-xs font-medium">{effect.name}</p>
-                {selected && (
-                  <p className="mt-1 text-xs text-cyan-300">Selected</p>
-                )}
-              </button>
-            );
-          })}
+          {soundEffects.map((effect) => renderTrack(effect, '🔊'))}
         </div>
       )}
 
@@ -174,13 +239,17 @@ export default function MusicLibrary({
               value={narration}
               onChange={(event) => setNarration(event.target.value)}
               rows={5}
+              maxLength={10000}
               placeholder="Enter the words you want the narrator to speak..."
               className="w-full rounded-lg border border-white/10 bg-[#101a2b] p-3 text-sm text-white outline-none focus:border-cyan-400"
             />
+            <p className="mt-1 text-right text-xs text-slate-500">
+              {narration.length}/10000
+            </p>
           </div>
 
           <p className="text-xs text-slate-400">
-            Voice generation will be connected to an AI voice provider later.
+            Actual voice generation requires a connected AI voice provider.
           </p>
         </div>
       )}
@@ -207,12 +276,22 @@ export default function MusicLibrary({
           {uploadedAudio.length > 0 && (
             <div className="mt-5 space-y-2 text-left">
               <p className="text-sm font-semibold">Selected Files</p>
+
               {uploadedAudio.map((file, index) => (
                 <div
                   key={`${file.name}-${index}`}
-                  className="rounded-lg bg-[#101a2b] p-3 text-xs text-slate-300"
+                  className="flex items-center justify-between gap-3 rounded-lg bg-[#101a2b] p-3"
                 >
-                  🎵 {file.name}
+                  <span className="min-w-0 truncate text-xs text-slate-300">
+                    🎵 {file.name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => removeAudio(index)}
+                    className="shrink-0 text-xs text-red-300"
+                  >
+                    Remove
+                  </button>
                 </div>
               ))}
             </div>
@@ -222,28 +301,45 @@ export default function MusicLibrary({
 
       <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/5 p-4">
         <h3 className="font-semibold text-cyan-300">Audio Project Summary</h3>
+
         <p className="mt-2 text-sm text-slate-400">
-          Selected music and effects: {selectedMusic.length}
+          Selected music and sound effects: {selectedMusic.length}
         </p>
+
         <p className="mt-1 text-sm text-slate-400">
           Voice style: {voiceStyle}
         </p>
+
+        <p className="mt-1 text-sm text-slate-400">
+          Narration script: {narration ? 'Added' : 'Not added'}
+        </p>
+
         <p className="mt-1 text-sm text-slate-400">
           Uploaded audio files: {uploadedAudio.length}
         </p>
+
+        {selectedMusic.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {selectedMusic.map((track) => (
+              <span
+                key={track.id}
+                className="rounded-full border border-cyan-400/30 px-3 py-1 text-xs text-cyan-200"
+              >
+                {track.title}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="rounded-xl border border-white/10 p-4">
         <h3 className="text-sm font-semibold">Music Licensing Notice</h3>
         <p className="mt-2 text-xs leading-5 text-slate-400">
-          Before publishing a movie, confirm that every music track and sound
-          effect has permission for your intended use. Use original AI-generated
-          audio, public-domain recordings, or properly licensed tracks. Check
-          the specific licence terms; a track is not automatically free to use
-          commercially just because it is available in a library.
+          Confirm the licence and commercial-use permissions for every
+          recording before publishing. Use original audio, public-domain
+          recordings or properly licensed tracks.
         </p>
       </div>
-
     </section>
   );
 }
