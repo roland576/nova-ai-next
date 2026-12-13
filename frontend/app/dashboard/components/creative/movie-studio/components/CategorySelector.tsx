@@ -2,71 +2,41 @@
 'use client';
 
 import React from 'react';
+import type { MovieCategory } from '../types/movie';
 
 interface CategorySelectorProps {
-  selectedCategory: string;
-  onCategoryChange: (category: string) => void;
+  selectedCategory: MovieCategory | '';
+  onCategoryChange: (category: MovieCategory) => void;
 }
 
-const categories = [
-  {
-    name: 'Action',
-    description: 'Exciting adventures and action stories.',
-    icon: '⚡',
-  },
-  {
-    name: 'Horror',
-    description: 'Suspenseful and frightening fictional stories.',
-    icon: '👻',
-  },
-  {
-    name: 'Comedy',
-    description: 'Funny stories and entertaining moments.',
-    icon: '😂',
-  },
-  {
-    name: 'Cartoon',
-    description: 'Animated characters and imaginative worlds.',
-    icon: '🎨',
-  },
-  {
-    name: 'Sci-Fi',
-    description: 'Future technology and space adventures.',
-    icon: '🚀',
-  },
-  {
-    name: 'Adventure',
-    description: 'Exploration, discovery and exciting journeys.',
-    icon: '🌍',
-  },
-  {
-    name: 'Drama',
-    description: 'Emotional and meaningful stories.',
-    icon: '🎭',
-  },
-  {
-    name: 'Romance',
-    description: 'Fictional stories about relationships.',
-    icon: '🌹',
-  },
-  {
-    name: 'Documentary',
-    description: 'Educational and factual storytelling.',
-    icon: '🎥',
-  },
-  {
-    name: 'Fantasy',
-    description: 'Magical worlds and imaginary characters.',
-    icon: '🐉',
-  },
+const categories: {
+  name: MovieCategory;
+  description: string;
+  icon: string;
+}[] = [
   {
     name: 'Advertisement',
-    description: 'Promotional and business videos.',
+    description: 'Create promotional videos for businesses, products and services.',
     icon: '📢',
   },
   {
-    name: 'Custom',
-    description: 'Create your own unique movie category.',
+    name: 'Film',
+    description: 'Create fictional movies, short films and cinematic stories.',
+    icon: '🎬',
+  },
+  {
+    name: 'Documentary',
+    description: 'Create educational, informative and factual productions.',
+    icon: '🎥',
+  },
+  {
+    name: 'Social Media',
+    description: 'Create engaging videos for social media platforms.',
+    icon: '📱',
+  },
+  {
+    name: 'Promotional',
+    description: 'Create promotional videos for events, brands and campaigns.',
     icon: '✨',
   },
 ];
@@ -84,11 +54,11 @@ export default function CategorySelector({
         </h2>
 
         <p className="mt-2 text-sm text-slate-400">
-          Select the genre that best describes the movie you want to create.
+          Select the production category that best describes your project.
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {categories.map((category) => {
           const selected = selectedCategory === category.name;
 
@@ -98,21 +68,16 @@ export default function CategorySelector({
               type="button"
               onClick={() => onCategoryChange(category.name)}
               aria-pressed={selected}
-              className={`rounded-xl border p-4 text-left transition-all duration-200 ${
+              className={`rounded-xl border p-4 text-left transition-all ${
                 selected
                   ? 'border-cyan-400 bg-cyan-400/10 shadow-lg shadow-cyan-500/10'
-                  : 'border-white/10 bg-[#0b1220] hover:border-cyan-400/50 hover:bg-white/5'
+                  : 'border-white/10 bg-[#0b1220] hover:border-cyan-400/50'
               }`}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="text-2xl">
-                  {category.icon}
-                </span>
-
+                <span className="text-2xl">{category.icon}</span>
                 {selected && (
-                  <span className="text-sm font-bold text-cyan-300">
-                    ✓
-                  </span>
+                  <span className="font-bold text-cyan-300">✓</span>
                 )}
               </div>
 
