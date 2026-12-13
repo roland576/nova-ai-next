@@ -61,6 +61,7 @@ export default function NovaDashboard() {
       label: 'Music studio',
       icon: Music,
       description: 'Create music and audio',
+      href: '/dashboard/music-studio',
     },
     {
       label: 'Author centre',
