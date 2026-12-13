@@ -1,32 +1,51 @@
 
 'use client';
 
-import React, { useState } from 'react';
-
-export interface MovieSettingsData {
-  duration: string;
-  sceneCount: string;
-  aspectRatio: string;
-  resolution: string;
-  visualStyle: string;
-  language: string;
-  subtitles: boolean;
-  frameRate: string;
-  platform: string;
-}
+import type {
+  MovieSettings as MovieSettingsType,
+  AspectRatio,
+  VideoQuality,
+} from '../types/movie';
 
 interface MovieSettingsProps {
-  settings: MovieSettingsData;
-  onSettingsChange: (settings: MovieSettingsData) => void;
+  settings: MovieSettingsType;
+  onSettingsChange: (settings: MovieSettingsType) => void;
 }
+
+const durationOptions = [
+  { label: '30 seconds', value: 30 },
+  { label: '1 minute', value: 60 },
+  { label: '3 minutes', value: 180 },
+  { label: '5 minutes', value: 300 },
+  { label: '10 minutes', value: 600 },
+  { label: '15 minutes', value: 900 },
+  { label: '30 minutes', value: 1800 },
+  { label: '60 minutes', value: 3600 },
+];
+
+const aspectRatioOptions: {
+  label: string;
+  value: AspectRatio;
+}[] = [
+  { label: '16:9 — Landscape', value: '16:9' },
+  { label: '9:16 — Portrait', value: '9:16' },
+  { label: '1:1 — Square', value: '1:1' },
+  { label: '4:3 — Classic', value: '4:3' },
+];
+
+const qualityOptions: VideoQuality[] = [
+  '720p Draft',
+  '1080p HD',
+  '4K Cinema',
+];
 
 export default function MovieSettings({
   settings,
   onSettingsChange,
 }: MovieSettingsProps) {
-  const updateSetting = <K extends keyof MovieSettingsData>(
+  const updateSetting = <K extends keyof MovieSettingsType>(
     key: K,
-    value: MovieSettingsData[K]
+    value: MovieSettingsType[K]
   ) => {
     onSettingsChange({
       ...settings,
@@ -34,119 +53,100 @@ export default function MovieSettings({
     });
   };
 
-  const settingOptions = [
-    {
-      title: 'Movie Duration',
-      key: 'duration',
-      options: ['30 seconds', '1 minute', '3 minutes', '5 minutes', '10 minutes', '15 minutes', '30 minutes', '60 minutes'],
-    },
-    {
-      title: 'Number of Scenes',
-      key: 'sceneCount',
-      options: ['3 scenes', '5 scenes', '8 scenes', '10 scenes', '15 scenes', '20 scenes', '30 scenes'],
-    },
-    {
-      title: 'Video Format',
-      key: 'aspectRatio',
-      options: ['16:9 Landscape', '9:16 Portrait', '1:1 Square', '4:5 Portrait', '21:9 Cinematic'],
-    },
-    {
-      title: 'Video Resolution',
-      key: 'resolution',
-      options: ['720p HD', '1080p Full HD', '1440p QHD', '2160p 4K'],
-    },
-    {
-      title: 'Visual Style',
-      key: 'visualStyle',
-      options: ['Cinematic Realism', 'Photorealistic', '3D Animation', '2D Cartoon', 'Anime-inspired', 'Comic Book', 'Documentary', 'Fantasy', 'Vintage Film'],
-    },
-    {
-      title: 'Movie Language',
-      key: 'language',
-      options: ['English', 'Luganda', 'Swahili', 'French', 'Spanish', 'Arabic', 'Chinese', 'Other'],
-    },
-    {
-      title: 'Frame Rate',
-      key: 'frameRate',
-      options: ['24 FPS', '25 FPS', '30 FPS', '50 FPS', '60 FPS'],
-    },
-    {
-      title: 'Publishing Platform',
-      key: 'platform',
-      options: ['YouTube', 'TikTok', 'Instagram', 'Facebook', 'Website', 'Cinema', 'Custom'],
-    },
-  ] as const;
+  const selectedDuration =
+    durationOptions.find(
+      (option) => option.value === settings.duration
+    )?.label ?? `${settings.duration} seconds`;
 
   return (
     <section className="w-full space-y-6 rounded-2xl border border-white/10 bg-[#101a2b] p-5 text-white">
-
       <div>
-        <h2 className="text-xl font-bold">Movie Settings</h2>
+        <h2 className="text-xl font-bold">
+          Movie Settings
+        </h2>
+
         <p className="mt-2 text-sm text-slate-400">
-          Configure the length, quality, appearance and publishing format of your movie.
+          Configure your movie length, video format and production quality.
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        {settingOptions.map((item) => (
-          <div key={item.key}>
-            <label className="mb-2 block text-sm font-semibold">
-              {item.title}
-            </label>
+      <div className="space-y-2">
+        <label className="block text-sm font-semibold">
+          Movie Duration
+        </label>
 
-            <select
-              value={settings[item.key]}
-              onChange={(event) =>
-                updateSetting(
-                  item.key,
-                  event.target.value as MovieSettingsData[typeof item.key]
-                )
+        <select
+          value={settings.duration}
+          onChange={(event) =>
+            updateSetting('duration', Number(event.target.value))
+          }
+          className="w-full rounded-xl border border-white/10 bg-[#0b1220] p-3 text-sm text-white outline-none focus:border-cyan-400"
+        >
+          {durationOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="space-y-3">
+        <label className="block text-sm font-semibold">
+          Video Aspect Ratio
+        </label>
+
+        <div className="grid grid-cols-2 gap-3">
+          {aspectRatioOptions.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() =>
+                updateSetting('aspectRatio', option.value)
               }
-              className="w-full rounded-xl border border-white/10 bg-[#0b1220] p-3 text-sm text-white outline-none focus:border-cyan-400"
+              aria-pressed={settings.aspectRatio === option.value}
+              className={`rounded-xl border p-4 text-left text-sm transition ${
+                settings.aspectRatio === option.value
+                  ? 'border-cyan-400 bg-cyan-400/10 text-cyan-300'
+                  : 'border-white/10 bg-[#0b1220] text-slate-300 hover:border-cyan-400/50'
+              }`}
             >
-              {item.options.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-          </div>
-        ))}
+              <span className="block font-semibold">
+                {option.value}
+              </span>
+              <span className="mt-1 block text-xs text-slate-400">
+                {option.label.split('—')[1]}
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="rounded-xl border border-white/10 bg-[#0b1220] p-4">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h3 className="text-sm font-semibold">Subtitles & Captions</h3>
-            <p className="mt-1 text-xs text-slate-400">
-              Include subtitles in the final movie.
-            </p>
-          </div>
+      <div className="space-y-3">
+        <label className="block text-sm font-semibold">
+          Video Quality
+        </label>
 
-          <button
-            type="button"
-            role="switch"
-            aria-checked={settings.subtitles}
-            onClick={() =>
-              updateSetting('subtitles', !settings.subtitles)
-            }
-            className={`relative h-7 w-12 rounded-full transition ${
-              settings.subtitles ? 'bg-cyan-400' : 'bg-slate-600'
-            }`}
-          >
-            <span
-              className={`absolute top-1 h-5 w-5 rounded-full bg-white transition ${
-                settings.subtitles ? 'left-6' : 'left-1'
+        <div className="grid gap-3">
+          {qualityOptions.map((quality) => (
+            <button
+              key={quality}
+              type="button"
+              onClick={() => updateSetting('quality', quality)}
+              aria-pressed={settings.quality === quality}
+              className={`flex items-center justify-between rounded-xl border p-4 text-left transition ${
+                settings.quality === quality
+                  ? 'border-cyan-400 bg-cyan-400/10 text-cyan-300'
+                  : 'border-white/10 bg-[#0b1220] text-slate-300 hover:border-cyan-400/50'
               }`}
-            />
-          </button>
-        </div>
+            >
+              <span className="font-semibold">{quality}</span>
 
-        <p className="mt-3 text-xs text-slate-400">
-          {settings.subtitles
-            ? 'Subtitles are enabled.'
-            : 'Subtitles are disabled.'}
-        </p>
+              {settings.quality === quality && (
+                <span className="text-xs">Selected ✓</span>
+              )}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/5 p-4">
@@ -154,55 +154,28 @@ export default function MovieSettings({
           Your Movie Configuration
         </h3>
 
-        <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
+        <div className="mt-3 grid grid-cols-2 gap-4 text-sm">
           <div>
-            <p className="text-slate-500">Duration</p>
-            <p className="mt-1 text-white">{settings.duration}</p>
+            <p className="text-xs text-slate-500">Duration</p>
+            <p className="mt-1 font-medium">{selectedDuration}</p>
           </div>
 
           <div>
-            <p className="text-slate-500">Scenes</p>
-            <p className="mt-1 text-white">{settings.sceneCount}</p>
+            <p className="text-xs text-slate-500">Aspect Ratio</p>
+            <p className="mt-1 font-medium">{settings.aspectRatio}</p>
           </div>
 
-          <div>
-            <p className="text-slate-500">Format</p>
-            <p className="mt-1 text-white">{settings.aspectRatio}</p>
-          </div>
-
-          <div>
-            <p className="text-slate-500">Resolution</p>
-            <p className="mt-1 text-white">{settings.resolution}</p>
-          </div>
-
-          <div>
-            <p className="text-slate-500">Visual Style</p>
-            <p className="mt-1 text-white">{settings.visualStyle}</p>
-          </div>
-
-          <div>
-            <p className="text-slate-500">Language</p>
-            <p className="mt-1 text-white">{settings.language}</p>
-          </div>
-
-          <div>
-            <p className="text-slate-500">Frame Rate</p>
-            <p className="mt-1 text-white">{settings.frameRate}</p>
-          </div>
-
-          <div>
-            <p className="text-slate-500">Platform</p>
-            <p className="mt-1 text-white">{settings.platform}</p>
+          <div className="col-span-2">
+            <p className="text-xs text-slate-500">Quality</p>
+            <p className="mt-1 font-medium">{settings.quality}</p>
           </div>
         </div>
       </div>
 
       <p className="text-xs leading-5 text-slate-500">
-        These settings define the requested output. Actual rendering quality,
-        supported duration and export formats will depend on the video-generation
-        and rendering services connected to NOVA AI.
+        Actual video quality and supported duration depend on the
+        video-generation and rendering services connected to NOVA AI.
       </p>
-
     </section>
   );
 }
