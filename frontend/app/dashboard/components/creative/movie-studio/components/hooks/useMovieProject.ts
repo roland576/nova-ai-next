@@ -3,71 +3,72 @@
 
 import { useState } from 'react';
 
-import type { MovieSettingsData } from '../components/MovieSettings';
-import type { MovieMediaFile } from '../components/MediaUploads';
-import type { MovieTimelineScene } from '../components/MovieTimeline';
-import type { ProductionTask } from '../components/MovieProduction';
+import type {
+  MovieProject,
+  MovieSettings,
+  MovieMedia,
+  MovieTimelineScene,
+  MovieProductionTask,
+  CharacterAsset,
+  SceneItem,
+  MusicTrack,
+  RenderJob,
+} from '../types/movie';
 
-export interface MovieProject {
-  movieTitle: string;
-  idea: string;
-  category: string;
-  selectedCharacters: string[];
-  selectedScenes: string[];
-  selectedMusic: string[];
-  settings: MovieSettingsData;
-  mediaFiles: MovieMediaFile[];
-  timelineScenes: MovieTimelineScene[];
-  productionTasks: ProductionTask[];
+export interface MovieStudioProject extends MovieProject {
+  timeline: MovieTimelineScene[];
+  productionTasks: MovieProductionTask[];
   currentStep: number;
 }
 
-const createDefaultProject = (): MovieProject => ({
-  movieTitle: '',
-  idea: '',
+const createDefaultProject = (): MovieStudioProject => ({
+  id: 'new-movie-project',
+  title: '',
+  prompt: '',
   category: '',
-  selectedCharacters: [],
-  selectedScenes: [],
-  selectedMusic: [],
+  aspectRatio: '16:9',
+  duration: 60,
+  quality: '1080p HD',
 
-  settings: {
-    duration: '5 minutes',
-    sceneCount: '8',
-    aspectRatio: '16:9',
+  characters: [],
+  scenes: [],
+  music: [],
+  media: [],
+
+  exportSettings: {
+    format: 'MP4',
     resolution: '1080p',
-    visualStyle: 'Cinematic',
-    language: 'English',
-    subtitles: false,
+    aspectRatio: '16:9',
     frameRate: '30 FPS',
-    platform: 'YouTube',
+    includeSubtitles: false,
   },
 
-  mediaFiles: [],
-  timelineScenes: [],
+  renderJob: null,
 
+  timeline: [],
   productionTasks: [
     {
-      id: 'script',
-      title: 'Story and script',
-      description: 'Prepare the movie storyline and script.',
+      id: 'story',
+      title: 'Story and idea',
+      description: 'Prepare the movie storyline.',
       completed: false,
     },
     {
       id: 'characters',
       title: 'Characters',
-      description: 'Confirm the selected characters.',
+      description: 'Confirm selected characters.',
       completed: false,
     },
     {
       id: 'scenes',
-      title: 'Scenes and backgrounds',
-      description: 'Prepare the movie environments.',
+      title: 'Scenes and environments',
+      description: 'Prepare the movie scenes.',
       completed: false,
     },
     {
       id: 'music',
       title: 'Music and sound',
-      description: 'Confirm music and voiceovers.',
+      description: 'Select music and sound.',
       completed: false,
     },
     {
@@ -85,36 +86,61 @@ const createDefaultProject = (): MovieProject => ({
   ],
 
   currentStep: 1,
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
 });
 
 export default function useMovieProject() {
-  const [project, setProject] = useState<MovieProject>(
+  const [project, setProject] = useState<MovieStudioProject>(
     createDefaultProject
   );
 
-  const updateProject = (updates: Partial<MovieProject>) => {
+  const updateProject = (
+    updates: Partial<MovieStudioProject>
+  ) => {
     setProject((previous) => ({
       ...previous,
       ...updates,
+      updatedAt: new Date().toISOString(),
     }));
   };
 
-  const updateSettings = (settings: MovieSettingsData) => {
-    updateProject({ settings });
+  const updateSettings = (settings: MovieSettings) => {
+    updateProject({
+      aspectRatio: settings.aspectRatio,
+      duration: settings.duration,
+      quality: settings.quality,
+    });
   };
 
-  const updateTimeline = (timelineScenes: MovieTimelineScene[]) => {
-    updateProject({ timelineScenes });
+  const updateTimeline = (timeline: MovieTimelineScene[]) => {
+    updateProject({ timeline });
   };
 
-  const updateMediaFiles = (mediaFiles: MovieMediaFile[]) => {
-    updateProject({ mediaFiles });
+  const updateMediaFiles = (media: MovieMedia[]) => {
+    updateProject({ media });
+  };
+
+  const updateCharacters = (characters: CharacterAsset[]) => {
+    updateProject({ characters });
+  };
+
+  const updateScenes = (scenes: SceneItem[]) => {
+    updateProject({ scenes });
+  };
+
+  const updateMusic = (music: MusicTrack[]) => {
+    updateProject({ music });
   };
 
   const updateProductionTasks = (
-    productionTasks: ProductionTask[]
+    productionTasks: MovieProductionTask[]
   ) => {
     updateProject({ productionTasks });
+  };
+
+  const updateRenderJob = (renderJob: RenderJob | null) => {
+    updateProject({ renderJob });
   };
 
   const resetProject = () => {
@@ -128,7 +154,11 @@ export default function useMovieProject() {
     updateSettings,
     updateTimeline,
     updateMediaFiles,
+    updateCharacters,
+    updateScenes,
+    updateMusic,
     updateProductionTasks,
+    updateRenderJob,
     resetProject,
   };
 }
