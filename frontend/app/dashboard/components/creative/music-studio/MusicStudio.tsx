@@ -3,1599 +3,755 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  AudioWaveform,
-  Home,
-  Heart,
-  Compass,
-  Settings,
-  Music2,
-  Mic,
-  Clock3,
-  UploadCloud,
-  Sparkles,
-  Search,
-  Bell,
-  ChevronRight,
-  ArrowRight,
-  Plus,
-  Crown,
-  MoreHorizontal,
-  WandSparkles,
-  X,
-  PenLine,
-  BookOpen,
-  Copy,
-  Save,
-  Languages,
-  FileText,
-  CheckCircle2,
-  Play,
-  Square,
-  Headphones,
-  SlidersHorizontal,
-  Volume2,
-  Radio,
-  Layers,
+  AudioWaveform, Home, Heart, Compass, Settings, Music2, Mic,
+  Clock3, UploadCloud, Sparkles, Search, Bell, ChevronRight,
+  ArrowRight, Plus, Crown, MoreHorizontal, WandSparkles, X,
+  PenLine, BookOpen, Copy, Save, Languages, FileText,
+  CheckCircle2, Play, Square, Headphones, SlidersHorizontal,
+  Volume2, Radio, Layers, Drum, Guitar, Piano, Download,
+  Filter, FolderOpen, Mic2, Waves, Trash2
 } from 'lucide-react';
 
-import { genres, sampleProjects, discoveries } from './data/musicData';
+type Page =
+  | 'creation'
+  | 'instruments'
+  | 'creations'
+  | 'discover'
+  | 'lyrics'
+  | 'vocals';
 
-type Page = 'creation' | 'creations' | 'discover' | 'lyrics' | 'vocals';
+type InstrumentCategory =
+  | 'All'
+  | 'Drums & Percussion'
+  | 'Keys & Piano'
+  | 'Guitars & Bass'
+  | 'Synthesizers'
+  | 'African Instruments'
+  | 'Cinematic & Ambient'
+  | 'Effects';
 
-type MusicControl = {
-  label: string;
-  value: string;
-  icon: React.ElementType;
-  options: string[];
-  change: (value: string) => void;
+type Instrument = {
+  id: string;
+  name: string;
+  category: Exclude<InstrumentCategory, 'All'>;
+  description: string;
+  emoji: string;
+  sound: string;
 };
+
+const instrumentCategories: InstrumentCategory[] = [
+  'All',
+  'Drums & Percussion',
+  'Keys & Piano',
+  'Guitars & Bass',
+  'Synthesizers',
+  'African Instruments',
+  'Cinematic & Ambient',
+  'Effects'
+];
+
+const instruments: Instrument[] = [
+  { id: 'i1', name: 'Studio Drum Kit', category: 'Drums & Percussion', description: 'A complete acoustic drum sound for modern songs.', emoji: '🥁', sound: 'Punchy rhythm' },
+  { id: 'i2', name: 'Electronic Drums', category: 'Drums & Percussion', description: 'Electronic beats for dance, pop and electronic music.', emoji: '🎛️', sound: 'Electronic rhythm' },
+  { id: 'i3', name: 'Congas', category: 'Drums & Percussion', description: 'Warm hand percussion for rhythmic arrangements.', emoji: '🪘', sound: 'Hand percussion' },
+  { id: 'i4', name: 'Shakers', category: 'Drums & Percussion', description: 'Light percussion textures and rhythmic movement.', emoji: '🥁', sound: 'Soft percussion' },
+  { id: 'i5', name: 'Grand Piano', category: 'Keys & Piano', description: 'Expressive piano tones for melodies and chords.', emoji: '🎹', sound: 'Acoustic keys' },
+  { id: 'i6', name: 'Electric Piano', category: 'Keys & Piano', description: 'Smooth electric keyboard tones.', emoji: '🎹', sound: 'Electric keys' },
+  { id: 'i7', name: 'Vintage Organ', category: 'Keys & Piano', description: 'Classic organ tones for soulful arrangements.', emoji: '🎹', sound: 'Organ' },
+  { id: 'i8', name: 'Acoustic Guitar', category: 'Guitars & Bass', description: 'Natural guitar tones for chords and melodies.', emoji: '🎸', sound: 'Acoustic strings' },
+  { id: 'i9', name: 'Electric Guitar', category: 'Guitars & Bass', description: 'Electric guitar tones for leads and riffs.', emoji: '🎸', sound: 'Electric strings' },
+  { id: 'i10', name: 'Bass Guitar', category: 'Guitars & Bass', description: 'Low-frequency foundation for your music.', emoji: '🎸', sound: 'Bass' },
+  { id: 'i11', name: 'Analog Synth', category: 'Synthesizers', description: 'Classic electronic sounds and lead tones.', emoji: '🎚️', sound: 'Analog synthesis' },
+  { id: 'i12', name: 'Digital Synth', category: 'Synthesizers', description: 'Modern electronic textures and sound design.', emoji: '🎛️', sound: 'Digital synthesis' },
+  { id: 'i13', name: 'African Talking Drum', category: 'African Instruments', description: 'Traditional African-inspired rhythmic tones.', emoji: '🪘', sound: 'African percussion' },
+  { id: 'i14', name: 'Adungu', category: 'African Instruments', description: 'A traditional East African harp-inspired sound.', emoji: '🎼', sound: 'Traditional strings' },
+  { id: 'i15', name: 'Endongo', category: 'African Instruments', description: 'Traditional East African lyre-inspired sound.', emoji: '🎶', sound: 'Traditional lyre' },
+  { id: 'i16', name: 'Mbira', category: 'African Instruments', description: 'Bright, resonant thumb-piano-inspired tones.', emoji: '🎵', sound: 'Traditional keys' },
+  { id: 'i17', name: 'Cinematic Strings', category: 'Cinematic & Ambient', description: 'Atmospheric string textures for film music.', emoji: '🎻', sound: 'Orchestral' },
+  { id: 'i18', name: 'Ambient Pad', category: 'Cinematic & Ambient', description: 'Soft background textures and soundscapes.', emoji: '🌌', sound: 'Atmospheric' },
+  { id: 'i19', name: 'Sound Effects', category: 'Effects', description: 'Creative sound effects for music and productions.', emoji: '✨', sound: 'Sound design' },
+  { id: 'i20', name: 'Transitions', category: 'Effects', description: 'Transition sounds for arrangements and intros.', emoji: '🔊', sound: 'Transitions' }
+];
+
+const demoProjects = [
+  { id: 1, title: 'Midnight Dreams', genre: 'Afrobeats', duration: '3:24', date: 'Recently created', emoji: '🌙' },
+  { id: 2, title: 'Golden Memories', genre: 'R&B', duration: '2:58', date: 'Recently created', emoji: '✨' },
+  { id: 3, title: 'African Sunrise', genre: 'Afro Fusion', duration: '4:02', date: 'Recently created', emoji: '🌅' },
+  { id: 4, title: 'Future Sounds', genre: 'Electronic', duration: '3:12', date: 'Recently created', emoji: '🚀' }
+];
+
+const genres = [
+  'Afrobeats', 'Amapiano', 'Hip Hop', 'R&B', 'Gospel',
+  'Pop', 'Dancehall', 'Afro Fusion', 'Electronic', 'Jazz'
+];
+
+const moods = ['Happy', 'Energetic', 'Romantic', 'Calm', 'Sad', 'Motivational', 'Dark', 'Cinematic'];
 
 export default function MusicStudio() {
   const [activePage, setActivePage] = useState<Page>('creation');
+  const [notice, setNotice] = useState('');
   const [prompt, setPrompt] = useState('');
   const [genre, setGenre] = useState('Afrobeats');
-  const [mood, setMood] = useState('Happy');
-  const [vocals, setVocals] = useState('Vocal');
-  const [duration, setDuration] = useState('3 min');
-  const [tempo, setTempo] = useState('120 BPM');
+  const [mood, setMood] = useState('Energetic');
+  const [vocals, setVocals] = useState('With vocals');
+  const [duration, setDuration] = useState('3 minutes');
+  const [tempo, setTempo] = useState('Medium');
   const [uploadedFile, setUploadedFile] = useState('');
-  const [notice, setNotice] = useState('');
-  const [search, setSearch] = useState('');
-  const [showSettings, setShowSettings] = useState(false);
+  const [projects, setProjects] = useState(demoProjects);
+  const [projectSearch, setProjectSearch] = useState('');
+  const [selectedInstrument, setSelectedInstrument] = useState<Instrument | null>(null);
+  const [instrumentSearch, setInstrumentSearch] = useState('');
+  const [instrumentCategory, setInstrumentCategory] = useState<InstrumentCategory>('All');
 
-  // Lyrics workspace
-  const [songTitle, setSongTitle] = useState('My New Song');
-  const [songTheme, setSongTheme] = useState('Hope and inspiration');
+  const [songTitle, setSongTitle] = useState('');
+  const [songTheme, setSongTheme] = useState('');
   const [songLanguage, setSongLanguage] = useState('English');
   const [verse1, setVerse1] = useState('');
   const [chorus, setChorus] = useState('');
   const [verse2, setVerse2] = useState('');
   const [bridge, setBridge] = useState('');
-  const [showLyricsPreview, setShowLyricsPreview] = useState(false);
 
-  // Vocal Studio workspace
-  const [voiceType, setVoiceType] = useState('My own voice');
-  const [vocalStyle, setVocalStyle] = useState('Smooth');
-  const [vocalLayer, setVocalLayer] = useState('Lead vocals');
-  const [vocalEffect, setVocalEffect] = useState('Clean');
+  const [voiceType, setVoiceType] = useState('Natural');
+  const [vocalStyle, setVocalStyle] = useState('Melodic');
+  const [vocalEffect, setVocalEffect] = useState('Studio Clean');
+  const [vocalFileName, setVocalFileName] = useState('');
+  const [audioUrl, setAudioUrl] = useState('');
   const [recording, setRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
-  const [vocalFileName, setVocalFileName] = useState('');
-  const [vocalAudioUrl, setVocalAudioUrl] = useState('');
+
+  const [showSettings, setShowSettings] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
 
-  const fileInput = useRef<HTMLInputElement>(null);
-  const vocalFileInput = useRef<HTMLInputElement>(null);
+  const musicInputRef = useRef<HTMLInputElement>(null);
+  const vocalInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
-  const audioRef = useRef<HTMLAudioElement>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const audioUrlsRef = useRef<string[]>([]);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const notify = (message: string) => {
+    setNotice(message);
+    window.setTimeout(() => setNotice(''), 3000);
+  };
 
   useEffect(() => {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
-
-      streamRef.current?.getTracks().forEach((track) => track.stop());
-
-      audioUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      streamRef.current?.getTracks().forEach(track => track.stop());
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
     };
-  }, []);
+  }, [audioUrl]);
 
-  function notify(message: string) {
-    setNotice(message);
-    window.setTimeout(() => setNotice(''), 3500);
-  }
+  const handleMusicUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setUploadedFile(file.name);
+    notify('Reference audio selected.');
+  };
 
-  function generateMusic() {
+  const handleVocalUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    setAudioUrl(URL.createObjectURL(file));
+    setVocalFileName(file.name);
+    notify('Vocal audio uploaded.');
+  };
+
+  const generateMusic = () => {
     if (!prompt.trim()) {
       notify('Describe the music you want to create first.');
       return;
     }
+    notify('Your music brief is ready. Connect a music-generation API to generate audio.');
+  };
 
-    notify(
-      'Your music project is ready to be connected to the AI generation service.'
-    );
-  }
-
-  function handleUpload(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-
-    if (file) {
-      setUploadedFile(file.name);
-      notify(`${file.name} selected. Music upload processing will be connected later.`);
-    }
-  }
-
-  function handleVocalUpload(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-
-    if (!file) return;
-
-    if (!file.type.startsWith('audio/')) {
-      notify('Please select an audio file.');
-      return;
-    }
-
-    const url = URL.createObjectURL(file);
-    audioUrlsRef.current.push(url);
-
-    setVocalFileName(file.name);
-    setVocalAudioUrl(url);
-    setIsPlaying(false);
-
-    notify(`${file.name} is ready for preview.`);
-  }
-
-  function openProject(title: string) {
-    notify(`Project "${title}" selected. Project editing will be connected next.`);
-  }
-
-  function copyLyrics() {
-    const lyrics = [
-      `TITLE: ${songTitle}`,
-      `THEME: ${songTheme}`,
-      `LANGUAGE: ${songLanguage}`,
-      '',
-      'VERSE 1',
-      verse1,
-      '',
-      'CHORUS',
-      chorus,
-      '',
-      'VERSE 2',
-      verse2,
-      '',
-      'BRIDGE',
-      bridge,
-    ].join('\n');
-
-    if (![verse1, chorus, verse2, bridge].some((part) => part.trim())) {
-      notify('Write some lyrics before copying.');
-      return;
-    }
-
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard
-        .writeText(lyrics)
-        .then(() => notify('Lyrics copied successfully.'))
-        .catch(() =>
-          notify('Copy is unavailable. Select and copy the preview manually.')
-        );
-    } else {
-      notify('Copy is unavailable on this browser. Use the lyrics preview to copy manually.');
-    }
-  }
-
-  function saveLyrics() {
-    if (![verse1, chorus, verse2, bridge].some((part) => part.trim())) {
-      notify('Write some lyrics before saving.');
-      return;
-    }
-
-    notify('Lyrics are currently held in this session. Permanent saving requires the backend.');
-  }
-
-  function requestLyricHelp() {
-    notify('AI lyric suggestions will become available when the NOVA AI writing service is connected.');
-  }
-
-  async function startRecording() {
-    if (recording) return;
-
-    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      notify('Audio recording is not supported by this browser.');
-      return;
-    }
-
+  const startRecording = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+        notify('Audio recording is not supported in this browser.');
+        return;
+      }
 
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
       chunksRef.current = [];
-
       const recorder = new MediaRecorder(stream);
       recorderRef.current = recorder;
 
-      recorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          chunksRef.current.push(event.data);
-        }
+      recorder.ondataavailable = event => {
+        if (event.data.size > 0) chunksRef.current.push(event.data);
       };
 
       recorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, {
-          type: recorder.mimeType || 'audio/webm',
-        });
-
-        if (blob.size > 0) {
-          const url = URL.createObjectURL(blob);
-          audioUrlsRef.current.push(url);
-
-          setVocalAudioUrl(url);
-          setVocalFileName('NOVA Vocal Recording');
-          setIsPlaying(false);
-
-          notify('Your vocal recording is ready for playback.');
-        }
-
-        stream.getTracks().forEach((track) => track.stop());
+        const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+        setAudioUrl(URL.createObjectURL(blob));
+        setVocalFileName('My recording.webm');
+        stream.getTracks().forEach(track => track.stop());
         streamRef.current = null;
-        setRecording(false);
-
-        if (timerRef.current) {
-          clearInterval(timerRef.current);
-          timerRef.current = null;
-        }
       };
 
       recorder.start();
       setRecording(true);
       setRecordingTime(0);
-
-      timerRef.current = setInterval(() => {
-        setRecordingTime((current) => current + 1);
-      }, 1000);
-
-      notify('Recording started. Speak or sing into your microphone.');
+      timerRef.current = setInterval(() => setRecordingTime(value => value + 1), 1000);
+      notify('Recording started.');
     } catch {
-      notify('Microphone access was not granted. Check your browser permissions.');
+      notify('Microphone permission was not granted.');
     }
-  }
-
-  function stopRecording() {
-    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
-      recorderRef.current.stop();
-    }
-  }
-
-  function togglePlayback() {
-    const audio = audioRef.current;
-
-    if (!audio || !vocalAudioUrl) {
-      notify('Record or upload an audio file first.');
-      return;
-    }
-
-    if (audio.paused) {
-      audio
-        .play()
-        .then(() => setIsPlaying(true))
-        .catch(() => notify('Audio playback could not start.'));
-    } else {
-      audio.pause();
-      setIsPlaying(false);
-    }
-  }
-
-  function formatTime(seconds: number) {
-    const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
-    const remaining = (seconds % 60).toString().padStart(2, '0');
-
-    return `${minutes}:${remaining}`;
-  }
-
-  const filteredProjects = sampleProjects.filter((project) =>
-    project.title.toLowerCase().includes(search.toLowerCase())
-  );
-
-  const navItems: {
-    id: Page;
-    label: string;
-    icon: React.ElementType;
-  }[] = [
-    { id: 'creation', label: 'Creation', icon: Home },
-    { id: 'creations', label: 'Your Creations', icon: Heart },
-    { id: 'discover', label: 'Discover', icon: Compass },
-    { id: 'lyrics', label: 'Lyrics & Songwriting', icon: PenLine },
-    { id: 'vocals', label: 'Vocal Studio', icon: Mic },
-  ];
-
-  const pageTitle: Record<Page, string> = {
-    creation: 'Creation',
-    creations: 'Your Creations',
-    discover: 'Discover',
-    lyrics: 'Lyrics & Songwriting',
-    vocals: 'Vocal Studio',
   };
 
-  const musicControls: MusicControl[] = [
-    {
-      label: 'Genre',
-      value: genre,
-      icon: Music2,
-      options: ['Afrobeats', 'Gospel', 'Hip-Hop', 'Amapiano', 'R&B', 'Pop', 'Jazz', 'Electronic'],
-      change: setGenre,
-    },
-    {
-      label: 'Mood',
-      value: mood,
-      icon: Sparkles,
-      options: ['Happy', 'Emotional', 'Energetic', 'Peaceful', 'Inspirational', 'Dark'],
-      change: setMood,
-    },
-    {
-      label: 'Vocals',
-      value: vocals,
-      icon: Mic,
-      options: ['Vocal', 'Instrumental', 'Male voice', 'Female voice', 'Choir'],
-      change: setVocals,
-    },
-    {
-      label: 'Duration',
-      value: duration,
-      icon: Clock3,
-      options: ['30 sec', '1 min', '2 min', '3 min', '4 min', '5 min'],
-      change: setDuration,
-    },
-    {
-      label: 'Tempo',
-      value: tempo,
-      icon: AudioWaveform,
-      options: ['80 BPM', '100 BPM', '120 BPM', '140 BPM', '160 BPM'],
-      change: setTempo,
-    },
+  const stopRecording = () => {
+    if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
+    if (timerRef.current) clearInterval(timerRef.current);
+    setRecording(false);
+  };
+
+  const formatTime = (seconds: number) =>
+    `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
+
+  const lyrics = [
+    `TITLE: ${songTitle || 'Untitled Song'}`,
+    '',
+    'VERSE 1',
+    verse1,
+    '',
+    'CHORUS',
+    chorus,
+    '',
+    'VERSE 2',
+    verse2,
+    '',
+    'BRIDGE',
+    bridge
+  ].join('\n');
+
+  const copyLyrics = async () => {
+    try {
+      await navigator.clipboard.writeText(lyrics);
+      notify('Lyrics copied.');
+    } catch {
+      notify('Copy is not available in this browser.');
+    }
+  };
+
+  const saveLyrics = () => {
+    const blob = new Blob([lyrics], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${songTitle || 'my-song'}-lyrics.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
+    notify('Lyrics downloaded.');
+  };
+
+  const addProject = () => {
+    const newProject = {
+      id: Date.now(),
+      title: prompt.trim().slice(0, 35) || 'New Music Idea',
+      genre,
+      duration: 'Not generated',
+      date: 'Just added',
+      emoji: '🎵'
+    };
+    setProjects(current => [newProject, ...current]);
+    notify('Music idea saved to Your Creations.');
+  };
+
+  const filteredProjects = projects.filter(project =>
+    `${project.title} ${project.genre}`.toLowerCase().includes(projectSearch.toLowerCase())
+  );
+
+  const filteredInstruments = instruments.filter(instrument => {
+    const matchesCategory = instrumentCategory === 'All' || instrument.category === instrumentCategory;
+    const matchesSearch = `${instrument.name} ${instrument.description} ${instrument.category}`
+      .toLowerCase().includes(instrumentSearch.toLowerCase());
+    return matchesCategory && matchesSearch;
+  });
+
+  const navItems: { id: Page; label: string; icon: React.ElementType }[] = [
+    { id: 'creation', label: 'Music Creation', icon: Home },
+    { id: 'instruments', label: 'Instrument Library', icon: Drum },
+    { id: 'creations', label: 'Your Creations', icon: Heart },
+    { id: 'discover', label: 'Discover Music', icon: Compass },
+    { id: 'lyrics', label: 'Songwriting Centre', icon: PenLine },
+    { id: 'vocals', label: 'Vocal Studio', icon: Mic }
   ];
 
+  const pageTitles: Record<Page, string> = {
+    creation: 'Music Creation',
+    instruments: 'Instrument Library',
+    creations: 'Your Creations',
+    discover: 'Discover Music',
+    lyrics: 'Songwriting Centre',
+    vocals: 'Vocal Studio'
+  };
+
+  const selectPage = (page: Page) => {
+    setActivePage(page);
+    setShowSettings(false);
+    setShowNotifications(false);
+  };
+
+  const SectionTitle = ({ title, subtitle }: { title: string; subtitle?: string }) => (
+    <div className="mb-6">
+      <h2 className="text-xl font-bold text-white">{title}</h2>
+      {subtitle && <p className="mt-1 text-sm text-slate-400">{subtitle}</p>}
+    </div>
+  );
+
+  const Field = ({
+    label,
+    value,
+    onChange,
+    options
+  }: {
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    options: string[];
+  }) => (
+    <label className="block">
+      <span className="mb-2 block text-sm font-medium text-slate-300">{label}</span>
+      <select
+        value={value}
+        onChange={event => onChange(event.target.value)}
+        className="w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-3 text-sm text-white outline-none focus:border-violet-500"
+      >
+        {options.map(option => <option key={option}>{option}</option>)}
+      </select>
+    </label>
+  );
+
   return (
-    <div className="flex min-h-screen bg-[#070d19] text-white">
-      {/* SIDEBAR */}
-      <aside className="hidden w-[245px] shrink-0 border-r border-cyan-900/40 bg-[#030916] p-5 md:flex md:flex-col">
-        <div className="mb-12 flex items-center gap-3">
-          <AudioWaveform className="h-11 w-11 text-cyan-400" />
-          <div>
-            <h1 className="text-2xl font-black tracking-wider text-cyan-400">
-              NOVA
-            </h1>
-            <p className="text-xs font-bold tracking-[3px] text-white">
-              MUSIC STUDIO
-            </p>
-          </div>
-        </div>
-
-        <nav className="space-y-3">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActivePage(item.id)}
-                className={`flex w-full items-center gap-4 rounded-xl p-4 text-left transition ${
-                  activePage === item.id
-                    ? 'border border-cyan-400/30 bg-cyan-400/15 text-cyan-300'
-                    : 'text-slate-300 hover:bg-white/5'
-                }`}
-              >
-                <Icon size={21} />
-                <span className="font-semibold">{item.label}</span>
-
-                {activePage === item.id && (
-                  <span className="ml-auto rounded-full bg-cyan-400 px-2 py-1 text-[10px] font-bold text-black">
-                    ACTIVE
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="my-8 border-t border-slate-800" />
-
-        <button
-          onClick={() => setShowSettings(!showSettings)}
-          className="flex items-center gap-4 rounded-xl p-4 text-slate-300 hover:bg-white/5"
-        >
-          <Settings size={21} />
-          Settings
-        </button>
-
-        {showSettings && (
-          <div className="mt-2 rounded-xl border border-slate-700 bg-slate-900 p-3 text-sm text-slate-300">
-            Music preferences and account settings will be added here.
-          </div>
-        )}
-
-        <div className="mt-auto rounded-2xl border border-purple-500/40 bg-gradient-to-br from-cyan-950/70 to-purple-950/70 p-4">
-          <Crown className="mb-3 text-yellow-400" size={26} />
-          <h3 className="font-bold">Upgrade to Pro</h3>
-          <p className="mt-1 text-xs text-slate-400">
-            Unlock more music creation features.
-          </p>
-          <button
-            onClick={() => notify('Subscription plans will be connected later.')}
-            className="mt-4 w-full rounded-full bg-gradient-to-r from-cyan-400 to-purple-600 py-2 font-bold text-black"
-          >
-            Upgrade
-          </button>
-        </div>
-
-        <div className="mt-5 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-purple-600 font-bold">
-            N
-          </div>
-          <div>
-            <p className="text-sm font-semibold">NOVA User</p>
-            <p className="text-xs text-slate-500">Free Plan</p>
-          </div>
-        </div>
-      </aside>
-
-      {/* MAIN CONTENT */}
-      <main className="min-w-0 flex-1">
-        <header className="flex items-center justify-between border-b border-slate-800/80 px-5 py-4 md:px-9">
-          <div className="flex items-center gap-3">
-            <AudioWaveform className="text-cyan-400 md:hidden" />
-            <span className="text-sm text-slate-400">NOVA AI</span>
-            <ChevronRight size={15} className="text-slate-600" />
-            <span className="font-semibold text-cyan-300">
-              {pageTitle[activePage]}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => notify('You have no new notifications.')}
-              aria-label="Notifications"
-              className="text-slate-300 hover:text-cyan-300"
-            >
-              <Bell size={21} />
-            </button>
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-600 font-bold">
-              N
+    <div className="min-h-screen bg-[#080b14] text-white">
+      <div className="flex min-h-screen">
+        <aside className="hidden w-64 shrink-0 border-r border-white/10 bg-[#0c1020] p-5 lg:flex lg:flex-col">
+          <button onClick={() => selectPage('creation')} className="mb-9 flex items-center gap-3 text-left">
+            <div className="rounded-xl bg-violet-600 p-2.5"><AudioWaveform size={23} /></div>
+            <div>
+              <div className="text-lg font-bold tracking-wide">NOVA AI</div>
+              <div className="text-xs text-slate-400">Music Studio</div>
             </div>
+          </button>
+
+          <div className="mb-3 text-xs font-semibold uppercase tracking-widest text-slate-500">Workspace</div>
+          <nav className="space-y-1">
+            {navItems.map(item => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => selectPage(item.id)}
+                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition ${
+                    activePage === item.id
+                      ? 'bg-violet-600/20 text-violet-300'
+                      : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                  }`}
+                >
+                  <Icon size={18} />
+                  {item.label}
+                  {activePage === item.id && <ChevronRight className="ml-auto" size={16} />}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="mt-auto rounded-2xl border border-violet-400/20 bg-violet-500/10 p-4">
+            <Crown className="mb-3 text-violet-300" size={23} />
+            <h3 className="font-semibold">NOVA Pro</h3>
+            <p className="mt-1 text-xs leading-5 text-slate-400">Unlock advanced creative tools and production features.</p>
+            <button onClick={() => notify('Subscription options will be connected later.')} className="mt-4 w-full rounded-lg bg-violet-600 px-3 py-2 text-sm font-semibold">
+              Explore Pro
+            </button>
           </div>
-        </header>
+        </aside>
 
-        {/* MOBILE NAVIGATION */}
-        <div className="flex gap-2 overflow-x-auto border-b border-slate-800 px-4 py-3 md:hidden">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActivePage(item.id)}
-                className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm ${
-                  activePage === item.id
-                    ? 'bg-cyan-400 text-black'
-                    : 'bg-slate-900 text-slate-300'
-                }`}
-              >
-                <Icon size={16} />
-                {item.label}
+        <main className="min-w-0 flex-1">
+          <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/10 bg-[#080b14]/95 px-4 py-4 backdrop-blur-xl md:px-8">
+            <div>
+              <div className="text-xs text-slate-500">NOVA AI / Creative Studio</div>
+              <h1 className="mt-1 text-lg font-bold">{pageTitles[activePage]}</h1>
+            </div>
+            <div className="flex items-center gap-2">
+              <button onClick={() => setShowNotifications(value => !value)} className="rounded-xl border border-white/10 p-2.5 text-slate-300 hover:bg-white/5">
+                <Bell size={18} />
               </button>
-            );
-          })}
-        </div>
+              <button onClick={() => setShowSettings(value => !value)} className="rounded-xl border border-white/10 p-2.5 text-slate-300 hover:bg-white/5">
+                <Settings size={18} />
+              </button>
+            </div>
+          </header>
 
-        <div className="mx-auto max-w-[1500px] space-y-8 p-5 md:p-9">
-          {/* CREATION HOMEPAGE */}
-          {activePage === 'creation' && (
-            <>
-              <section className="relative overflow-hidden rounded-3xl border border-cyan-900/50 bg-gradient-to-r from-[#071b31] via-[#10112b] to-[#160b32] p-7 md:p-10">
-                <div className="pointer-events-none absolute -right-12 -top-20 h-72 w-72 rounded-full bg-cyan-500/15 blur-[90px]" />
-                <div className="pointer-events-none absolute right-32 top-20 h-60 w-60 rounded-full bg-purple-500/20 blur-[90px]" />
+          {showNotifications && (
+            <div className="absolute right-5 top-20 z-30 w-72 rounded-2xl border border-white/10 bg-[#151a2b] p-4 shadow-xl">
+              <div className="mb-2 font-semibold">Notifications</div>
+              <p className="text-sm text-slate-400">You are all caught up.</p>
+            </div>
+          )}
 
-                <div className="relative z-10 max-w-3xl">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-cyan-400/10 px-4 py-2 text-sm text-cyan-300">
-                    <Sparkles size={15} /> Creation Homepage
-                  </span>
+          {showSettings && (
+            <div className="mx-4 mt-4 rounded-xl border border-white/10 bg-[#111729] p-4 md:mx-8">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold">Music Studio Settings</h3>
+                <button onClick={() => setShowSettings(false)}><X size={18} /></button>
+              </div>
+              <p className="mt-2 text-sm text-slate-400">Studio preferences and connected music services will appear here.</p>
+            </div>
+          )}
 
-                  <h2 className="mt-6 text-4xl font-black leading-tight md:text-6xl">
-                    Create Your
-                    <br />
-                    Next Hit with <span className="text-cyan-400">AI</span>
-                  </h2>
+          <div className="mx-auto max-w-7xl px-4 py-7 pb-28 md:px-8">
+            {activePage === 'creation' && (
+              <div className="space-y-8">
+                <section className="relative overflow-hidden rounded-3xl border border-violet-400/20 bg-gradient-to-br from-violet-950 via-[#171735] to-[#101b31] p-6 md:p-10">
+                  <div className="absolute -right-10 -top-16 h-64 w-64 rounded-full bg-violet-500/20 blur-3xl" />
+                  <div className="relative max-w-2xl">
+                    <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-white/5 px-3 py-1.5 text-xs text-violet-200">
+                      <Sparkles size={14} /> AI-powered music workspace
+                    </div>
+                    <h2 className="text-3xl font-bold leading-tight md:text-4xl">Create music without limits.</h2>
+                    <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">Describe the sound in your imagination and prepare your next music project.</p>
 
-                  <p className="mt-4 max-w-xl text-base text-slate-300 md:text-lg">
-                    Turn your musical ideas into original music with NOVA AI.
-                  </p>
-                </div>
-
-                <div className="relative z-10 mt-8 flex flex-col gap-2 rounded-2xl border border-cyan-400/30 bg-[#0a1328]/90 p-2 shadow-2xl shadow-cyan-950/30 md:flex-row">
-                  <div className="flex flex-1 items-center gap-3 px-3">
-                    <Sparkles className="shrink-0 text-cyan-400" />
-                    <input
+                    <textarea
                       value={prompt}
-                      onChange={(event) => setPrompt(event.target.value)}
-                      placeholder="Describe your music... e.g. An energetic Afrobeats song"
-                      className="min-w-0 flex-1 bg-transparent py-4 text-sm text-white outline-none placeholder:text-slate-500 md:text-base"
+                      onChange={event => setPrompt(event.target.value)}
+                      placeholder="Example: Create an uplifting Afrobeats song with African percussion, warm piano and a memorable melody..."
+                      className="mt-7 min-h-32 w-full resize-y rounded-2xl border border-white/10 bg-black/25 p-4 text-sm text-white outline-none placeholder:text-slate-500 focus:border-violet-400"
                     />
+
+                    <div className="mt-4 flex flex-wrap gap-3">
+                      <button onClick={generateMusic} className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold hover:bg-violet-500">
+                        <WandSparkles size={17} /> Prepare music
+                      </button>
+                      <button onClick={addProject} className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-5 py-3 text-sm font-semibold hover:bg-white/5">
+                        <Save size={17} /> Save idea
+                      </button>
+                    </div>
+                  </div>
+                </section>
+
+                <section>
+                  <SectionTitle title="Music configuration" subtitle="Set the direction for your music project." />
+                  <div className="grid gap-4 rounded-2xl border border-white/10 bg-[#101526] p-5 sm:grid-cols-2 lg:grid-cols-3">
+                    <Field label="Genre" value={genre} onChange={setGenre} options={genres} />
+                    <Field label="Mood" value={mood} onChange={setMood} options={moods} />
+                    <Field label="Vocals" value={vocals} onChange={setVocals} options={['With vocals', 'Instrumental', 'Background vocals']} />
+                    <Field label="Duration" value={duration} onChange={setDuration} options={['30 seconds', '1 minute', '2 minutes', '3 minutes', '4 minutes', '5 minutes']} />
+                    <Field label="Tempo" value={tempo} onChange={setTempo} options={['Slow', 'Medium', 'Fast', 'Very fast']} />
+                  </div>
+                </section>
+
+                <section className="grid gap-4 md:grid-cols-2">
+                  <div className="rounded-2xl border border-white/10 bg-[#101526] p-5">
+                    <div className="flex items-center gap-3">
+                      <div className="rounded-xl bg-sky-500/15 p-3 text-sky-300"><UploadCloud size={22} /></div>
+                      <div><h3 className="font-semibold">Reference audio</h3><p className="text-xs text-slate-400">Add audio for your project reference.</p></div>
+                    </div>
+                    <input ref={musicInputRef} type="file" accept="audio/*" className="hidden" onChange={handleMusicUpload} />
+                    <button onClick={() => musicInputRef.current?.click()} className="mt-5 w-full rounded-xl border border-dashed border-white/20 px-4 py-4 text-sm text-slate-300 hover:border-violet-400">
+                      <Plus className="mr-2 inline" size={17} /> Upload audio
+                    </button>
+                    {uploadedFile && <p className="mt-3 break-all text-xs text-emerald-300">{uploadedFile}</p>}
                   </div>
 
-                  <button
-                    onClick={generateMusic}
-                    className="flex items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-cyan-400 to-purple-600 px-6 py-4 font-bold text-black transition hover:brightness-110"
-                  >
-                    Generate Music <ArrowRight size={19} />
-                  </button>
-                </div>
-              </section>
+                  <div className="rounded-2xl border border-white/10 bg-[#101526] p-5">
+                    <div className="flex items-center gap-3">
+                      <div className="rounded-xl bg-orange-500/15 p-3 text-orange-300"><Drum size={22} /></div>
+                      <div><h3 className="font-semibold">Instrument Library</h3><p className="text-xs text-slate-400">Explore instruments and sound categories.</p></div>
+                    </div>
+                    <button onClick={() => selectPage('instruments')} className="mt-5 flex w-full items-center justify-between rounded-xl border border-white/10 px-4 py-4 text-sm hover:bg-white/5">
+                      Browse instruments <ArrowRight size={17} />
+                    </button>
+                  </div>
+                </section>
 
-              {/* MUSIC CONTROLS */}
-              <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-                {musicControls.map((control) => {
-                  const Icon = control.icon;
+                <section>
+                  <SectionTitle title="Quick genre selection" subtitle="Choose a starting point for your next track." />
+                  <div className="flex flex-wrap gap-2">
+                    {genres.map(item => (
+                      <button key={item} onClick={() => setGenre(item)} className={`rounded-full border px-4 py-2 text-sm ${genre === item ? 'border-violet-400 bg-violet-500/20 text-violet-200' : 'border-white/10 text-slate-400 hover:bg-white/5'}`}>
+                        {item}
+                      </button>
+                    ))}
+                  </div>
+                </section>
 
-                  return (
-                    <label
-                      key={control.label}
-                      className="flex min-w-0 cursor-pointer items-center gap-3 rounded-2xl border border-slate-800 bg-[#0b1426] p-3 transition hover:border-cyan-500/50"
-                    >
-                      <Icon className="shrink-0 text-cyan-400" size={22} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-xs text-slate-500">
-                          {control.label}
-                        </span>
-                        <select
-                          value={control.value}
-                          onChange={(event) => control.change(event.target.value)}
-                          className="mt-1 w-full min-w-0 bg-transparent text-sm font-semibold text-white outline-none"
-                        >
-                          {control.options.map((option) => (
-                            <option
-                              key={option}
-                              value={option}
-                              className="bg-slate-900"
-                            >
-                              {option}
-                            </option>
-                          ))}
-                        </select>
-                      </span>
-                    </label>
-                  );
-                })}
+                <section className="grid gap-4 md:grid-cols-3">
+                  {[
+                    { title: 'Songwriting Centre', description: 'Write lyrics and develop song ideas.', icon: PenLine, page: 'lyrics' as Page },
+                    { title: 'Vocal Studio', description: 'Record or upload your vocal audio.', icon: Mic, page: 'vocals' as Page },
+                    { title: 'Your Creations', description: 'View your saved music ideas.', icon: FolderOpen, page: 'creations' as Page }
+                  ].map(item => {
+                    const Icon = item.icon;
+                    return (
+                      <button key={item.title} onClick={() => selectPage(item.page)} className="rounded-2xl border border-white/10 bg-[#101526] p-5 text-left transition hover:border-violet-400/40">
+                        <Icon className="mb-4 text-violet-300" size={24} />
+                        <h3 className="font-semibold">{item.title}</h3>
+                        <p className="mt-1 text-sm text-slate-400">{item.description}</p>
+                        <div className="mt-4 flex items-center gap-2 text-sm text-violet-300">Open workspace <ArrowRight size={15} /></div>
+                      </button>
+                    );
+                  })}
+                </section>
+              </div>
+            )}
 
-                <button
-                  onClick={() => fileInput.current?.click()}
-                  className="flex items-center gap-3 rounded-2xl border border-slate-800 bg-[#0b1426] p-3 text-left transition hover:border-cyan-500/50"
-                >
-                  <UploadCloud className="shrink-0 text-cyan-400" size={23} />
-                  <span className="min-w-0">
-                    <span className="block text-xs text-slate-500">Upload</span>
-                    <span className="block truncate text-sm font-semibold">
-                      {uploadedFile || 'Reference Audio'}
-                    </span>
-                  </span>
-                </button>
-
-                <input
-                  ref={fileInput}
-                  type="file"
-                  accept="audio/*"
-                  onChange={handleUpload}
-                  className="hidden"
-                />
-              </section>
-
-              {/* QUICK GENRES */}
-              <section>
-                <div className="mb-4 flex items-center justify-between">
-                  <h3 className="text-xl font-bold">Quick Genres</h3>
-                  <button
-                    onClick={() => setActivePage('discover')}
-                    className="flex items-center gap-2 text-sm font-semibold text-cyan-400"
-                  >
-                    Explore more <ArrowRight size={16} />
+            {activePage === 'instruments' && (
+              <div>
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-2xl font-bold">Instrument Library</h2>
+                    <p className="mt-1 text-sm text-slate-400">Explore sounds for your music arrangements.</p>
+                  </div>
+                  <button onClick={() => selectPage('creation')} className="rounded-xl border border-white/10 px-4 py-2 text-sm hover:bg-white/5">
+                    <X className="mr-2 inline" size={16} /> Back to Studio
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-                  {genres.map((item) => (
-                    <button
-                      key={item.name}
-                      onClick={() => setGenre(item.name)}
-                      className={`group relative flex h-28 items-end overflow-hidden rounded-2xl border p-4 text-left transition hover:-translate-y-1 hover:border-cyan-400 ${
-                        genre === item.name
-                          ? 'border-cyan-400'
-                          : 'border-white/10'
-                      }`}
-                    >
-                      <div
-                        className={`absolute inset-0 bg-gradient-to-br ${item.color} opacity-70`}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 to-transparent" />
-                      <span className="relative text-3xl">{item.emoji}</span>
-                      <span className="relative ml-2 font-bold">{item.name}</span>
+                <div className="mb-5 flex flex-col gap-3 md:flex-row">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-3 text-slate-500" size={18} />
+                    <input value={instrumentSearch} onChange={event => setInstrumentSearch(event.target.value)} placeholder="Search instruments..." className="w-full rounded-xl border border-white/10 bg-[#101526] py-3 pl-10 pr-4 text-sm outline-none focus:border-violet-400" />
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-slate-400"><Filter size={17} /> {filteredInstruments.length} instruments</div>
+                </div>
+
+                <div className="mb-6 flex gap-2 overflow-x-auto pb-2">
+                  {instrumentCategories.map(category => (
+                    <button key={category} onClick={() => setInstrumentCategory(category)} className={`shrink-0 rounded-full border px-4 py-2 text-xs ${instrumentCategory === category ? 'border-violet-400 bg-violet-500/20 text-violet-200' : 'border-white/10 text-slate-400 hover:bg-white/5'}`}>
+                      {category}
                     </button>
                   ))}
                 </div>
-              </section>
 
-              {/* SONGWRITING ENTRY */}
-              <section className="rounded-3xl border border-cyan-500/30 bg-gradient-to-r from-[#0d2135] to-[#17112d] p-6 md:p-8">
-                <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-                  <div className="flex items-start gap-4">
-                    <div className="rounded-2xl bg-cyan-400/15 p-4 text-cyan-300">
-                      <PenLine size={30} />
-                    </div>
-                    <div>
-                      <h3 className="text-xl font-bold">
-                        Lyrics & Songwriting Centre
-                      </h3>
-                      <p className="mt-2 max-w-xl text-sm text-slate-400">
-                        Write your own lyrics, organise verses and choruses, and
-                        prepare your words for music production.
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => setActivePage('lyrics')}
-                    className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-cyan-400 px-5 py-3 font-bold text-black"
-                  >
-                    Open Songwriting <ArrowRight size={18} />
-                  </button>
-                </div>
-              </section>
-
-              {/* VOCAL STUDIO ENTRY */}
-              <section className="rounded-3xl border border-purple-500/30 bg-gradient-to-r from-[#17112d] to-[#0b2135] p-6 md:p-8">
-                <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-                  <div className="flex items-start gap-4">
-                    <div className="rounded-2xl bg-purple-400/15 p-4 text-purple-300">
-                      <Mic size={30} />
-                    </div>
-                    <div>
-                      <h3 className="text-xl font-bold">Vocal Studio</h3>
-                      <p className="mt-2 max-w-xl text-sm text-slate-400">
-                        Record vocals, upload existing recordings, organise
-                        vocal layers and prepare your voice for production.
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => setActivePage('vocals')}
-                    className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-500 to-cyan-400 px-5 py-3 font-bold text-black"
-                  >
-                    Open Vocal Studio <ArrowRight size={18} />
-                  </button>
-                </div>
-              </section>
-
-              {/* YOUR CREATIONS AND DISCOVER */}
-              <section className="grid gap-5 xl:grid-cols-2">
-                <div className="rounded-3xl border border-slate-800 bg-[#0b1426] p-5">
-                  <div className="mb-5 flex items-center justify-between">
+                {selectedInstrument && (
+                  <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-400/30 bg-violet-500/10 p-4">
                     <div className="flex items-center gap-3">
-                      <Heart className="text-yellow-400" />
-                      <div>
-                        <h3 className="font-bold">Your Creations</h3>
-                        <p className="text-xs text-slate-500">
-                          Your music projects
-                        </p>
-                      </div>
+                      <span className="text-3xl">{selectedInstrument.emoji}</span>
+                      <div><div className="text-xs text-violet-300">Selected instrument</div><div className="font-semibold">{selectedInstrument.name}</div></div>
                     </div>
-                    <button
-                      onClick={() => setActivePage('creations')}
-                      className="text-sm font-semibold text-cyan-400"
-                    >
-                      View All →
+                    <button onClick={() => { setPrompt(value => `${value}${value ? ', ' : ''}${selectedInstrument.name}`); notify('Instrument added to your music brief.'); }} className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold">
+                      Add to music brief
                     </button>
                   </div>
+                )}
 
-                  <div className="grid grid-cols-3 gap-3">
-                    {sampleProjects.map((project) => (
-                      <button
-                        key={project.title}
-                        onClick={() => openProject(project.title)}
-                        className="min-w-0 text-left"
-                      >
-                        <div
-                          className={`flex aspect-square items-center justify-center rounded-xl bg-gradient-to-br ${project.color} text-4xl`}
-                        >
-                          {project.emoji}
+                {filteredInstruments.length === 0 ? (
+                  <div className="rounded-2xl border border-white/10 bg-[#101526] p-10 text-center text-slate-400">No instruments match your search.</div>
+                ) : (
+                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    {filteredInstruments.map(instrument => (
+                      <button key={instrument.id} onClick={() => { setSelectedInstrument(instrument); notify(`${instrument.name} selected.`); }} className={`rounded-2xl border p-5 text-left transition hover:-translate-y-0.5 hover:border-violet-400/50 ${selectedInstrument?.id === instrument.id ? 'border-violet-400 bg-violet-500/10' : 'border-white/10 bg-[#101526]'}`}>
+                        <div className="mb-4 flex items-center justify-between">
+                          <span className="text-4xl">{instrument.emoji}</span>
+                          <span className="rounded-full bg-white/5 px-3 py-1 text-xs text-slate-400">{instrument.sound}</span>
                         </div>
-                        <p className="mt-2 truncate text-xs font-semibold">
-                          {project.title}
-                        </p>
-                        <p className="text-[10px] text-slate-500">
-                          {project.genre}
-                        </p>
+                        <h3 className="font-semibold">{instrument.name}</h3>
+                        <p className="mt-1 text-xs text-violet-300">{instrument.category}</p>
+                        <p className="mt-3 text-sm leading-5 text-slate-400">{instrument.description}</p>
+                        <div className="mt-5 flex items-center justify-between text-sm text-violet-300">
+                          Select instrument <ChevronRight size={17} />
+                        </div>
                       </button>
                     ))}
                   </div>
-                </div>
-
-                <div className="rounded-3xl border border-purple-900/50 bg-gradient-to-br from-[#11132b] to-[#0b1426] p-5">
-                  <div className="mb-5 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <Compass className="text-purple-400" />
-                      <div>
-                        <h3 className="font-bold">Discover</h3>
-                        <p className="text-xs text-slate-500">
-                          Explore music inspiration
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => setActivePage('discover')}
-                      className="text-sm font-semibold text-cyan-400"
-                    >
-                      View All →
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-3">
-                    {discoveries.map((item) => (
-                      <button
-                        key={item.title}
-                        onClick={() => setActivePage('discover')}
-                        className="min-w-0 text-left"
-                      >
-                        <div
-                          className={`flex aspect-square items-center justify-center rounded-xl bg-gradient-to-br ${item.color} text-4xl`}
-                        >
-                          {item.emoji}
-                        </div>
-                        <p className="mt-2 truncate text-xs font-semibold">
-                          {item.title}
-                        </p>
-                        <p className="truncate text-[10px] text-slate-500">
-                          {item.genre}
-                        </p>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </section>
-            </>
-          )}
-
-          {/* VOCAL STUDIO */}
-          {activePage === 'vocals' && (
-            <section className="space-y-7">
-              <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-                <div>
-                  <span className="inline-flex items-center gap-2 rounded-full border border-purple-400/30 bg-purple-400/10 px-3 py-1 text-xs font-semibold text-purple-300">
-                    <Mic size={14} /> MUSIC PRODUCTION WORKSPACE
-                  </span>
-                  <h2 className="mt-4 text-3xl font-black md:text-4xl">
-                    Vocal Studio
-                  </h2>
-                  <p className="mt-2 text-slate-400">
-                    Record, preview and organise your vocal performances.
-                  </p>
-                </div>
-
-                <button
-                  onClick={() => setActivePage('creation')}
-                  className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 px-5 py-3 font-semibold text-slate-200 hover:border-cyan-400"
-                >
-                  <ChevronRight className="rotate-180" size={18} />
-                  Back to Music Studio
-                </button>
+                )}
+                <p className="mt-6 text-xs text-slate-500">Instrument selection currently updates your music brief. Actual instrument playback and sound generation require an audio engine integration.</p>
               </div>
+            )}
 
-              <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-                <div className="space-y-5">
-                  {/* RECORDING WORKSPACE */}
-                  <div className="overflow-hidden rounded-3xl border border-purple-500/30 bg-gradient-to-br from-[#171333] via-[#0c1830] to-[#081323] p-6 md:p-8">
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
-                        <p className="text-xs font-bold uppercase tracking-[3px] text-purple-300">
-                          Recording booth
-                        </p>
-                        <h3 className="mt-2 text-2xl font-black">
-                          Capture Your Voice
-                        </h3>
-                        <p className="mt-2 text-sm text-slate-400">
-                          Use your device microphone to record a vocal take.
-                        </p>
-                      </div>
+            {activePage === 'lyrics' && (
+              <div>
+                <SectionTitle title="Songwriting Centre" subtitle="Develop your song concept and organise your lyrics." />
+                <div className="grid gap-6 xl:grid-cols-[1.4fr_0.8fr]">
+                  <div className="space-y-4 rounded-2xl border border-white/10 bg-[#101526] p-5">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <label className="block"><span className="mb-2 block text-sm text-slate-400">Song title</span><input value={songTitle} onChange={event => setSongTitle(event.target.value)} placeholder="Enter song title" className="w-full rounded-xl border border-white/10 bg-slate-900 p-3 text-sm outline-none focus:border-violet-400" /></label>
+                      <label className="block"><span className="mb-2 block text-sm text-slate-400">Language</span><select value={songLanguage} onChange={event => setSongLanguage(event.target.value)} className="w-full rounded-xl border border-white/10 bg-slate-900 p-3 text-sm"><option>English</option><option>Luganda</option><option>Swahili</option><option>French</option><option>Other</option></select></label>
+                    </div>
+                    <label className="block"><span className="mb-2 block text-sm text-slate-400">Song theme or message</span><textarea value={songTheme} onChange={event => setSongTheme(event.target.value)} placeholder="What is your song about?" className="min-h-20 w-full rounded-xl border border-white/10 bg-slate-900 p-3 text-sm outline-none focus:border-violet-400" /></label>
 
-                      <div
-                        className={`rounded-2xl p-4 ${
-                          recording
-                            ? 'bg-red-500/20 text-red-300'
-                            : 'bg-cyan-400/10 text-cyan-300'
-                        }`}
-                      >
-                        <AudioWaveform size={34} />
+                    {[
+                      { title: 'Verse 1', value: verse1, set: setVerse1, placeholder: 'Start your story...' },
+                      { title: 'Chorus', value: chorus, set: setChorus, placeholder: 'Write your main hook...' },
+                      { title: 'Verse 2', value: verse2, set: setVerse2, placeholder: 'Continue the story...' },
+                      { title: 'Bridge', value: bridge, set: setBridge, placeholder: 'Add a new musical idea...' }
+                    ].map(section => (
+                      <label key={section.title} className="block">
+                        <span className="mb-2 block text-sm font-semibold text-slate-300">{section.title}</span>
+                        <textarea value={section.value} onChange={event => section.set(event.target.value)} placeholder={section.placeholder} className="min-h-28 w-full rounded-xl border border-white/10 bg-slate-900 p-3 text-sm outline-none focus:border-violet-400" />
+                      </label>
+                    ))}
+
+                    <div className="flex flex-wrap gap-2">
+                      <button onClick={copyLyrics} className="rounded-xl border border-white/10 px-4 py-3 text-sm"><Copy className="mr-2 inline" size={16} /> Copy lyrics</button>
+                      <button onClick={saveLyrics} className="rounded-xl bg-violet-600 px-4 py-3 text-sm font-semibold"><Download className="mr-2 inline" size={16} /> Download lyrics</button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="rounded-2xl border border-white/10 bg-[#101526] p-5">
+                      <Sparkles className="mb-3 text-violet-300" size={24} />
+                      <h3 className="font-semibold">AI songwriting assistant</h3>
+                      <p className="mt-2 text-sm leading-6 text-slate-400">Your song theme and lyrics are ready to be used with a connected writing model.</p>
+                      <button onClick={() => notify('Connect an AI writing API to activate lyric suggestions.')} className="mt-4 w-full rounded-xl border border-violet-400/30 bg-violet-500/10 px-4 py-3 text-sm text-violet-200">
+                        <WandSparkles className="mr-2 inline" size={16} /> Request lyric ideas
+                      </button>
+                    </div>
+                    <div className="rounded-2xl border border-white/10 bg-[#101526] p-5">
+                      <h3 className="font-semibold">Song details</h3>
+                      <div className="mt-4 space-y-3 text-sm">
+                        <div className="flex justify-between gap-3"><span className="text-slate-400">Title</span><span>{songTitle || 'Untitled'}</span></div>
+                        <div className="flex justify-between gap-3"><span className="text-slate-400">Language</span><span>{songLanguage}</span></div>
+                        <div className="flex justify-between gap-3"><span className="text-slate-400">Theme</span><span className="max-w-36 truncate">{songTheme || 'Not set'}</span></div>
                       </div>
                     </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
-                    <div className="my-8 flex h-32 items-center justify-center gap-1 overflow-hidden rounded-2xl border border-white/10 bg-black/30 px-4">
-                      {Array.from({ length: 45 }).map((_, index) => (
-                        <div
-                          key={index}
-                          className={`w-1.5 rounded-full transition-all ${
-                            recording
-                              ? 'animate-pulse bg-red-400'
-                              : 'bg-cyan-400/50'
-                          }`}
-                          style={{ height: `${12 + ((index * 17) % 65)}%` }}
-                        />
-                      ))}
+            {activePage === 'vocals' && (
+              <div>
+                <SectionTitle title="Vocal Studio" subtitle="Record or upload audio and configure your vocal workflow." />
+                <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+                  <div className="rounded-2xl border border-white/10 bg-[#101526] p-6">
+                    <div className="mb-6 flex items-center justify-between">
+                      <div><h3 className="font-semibold">Recording workspace</h3><p className="mt-1 text-xs text-slate-400">Use your microphone or upload an audio file.</p></div>
+                      <div className="rounded-xl bg-violet-500/15 p-3 text-violet-300"><AudioWaveform size={23} /></div>
                     </div>
-
-                    <div className="flex flex-col items-center gap-5">
+                    <div className="flex min-h-48 items-center justify-center rounded-2xl border border-white/10 bg-[#080d19]">
                       <div className="text-center">
-                        <p className="text-xs uppercase tracking-widest text-slate-500">
-                          {recording
-                            ? 'Recording in progress'
-                            : 'Recording time'}
-                        </p>
-                        <p
-                          className={`mt-1 font-mono text-4xl font-black ${
-                            recording ? 'text-red-300' : 'text-white'
-                          }`}
-                        >
-                          {formatTime(recordingTime)}
-                        </p>
-                      </div>
-
-                      {!recording ? (
-                        <button
-                          onClick={startRecording}
-                          className="flex w-full max-w-xs items-center justify-center gap-3 rounded-full bg-gradient-to-r from-red-500 to-rose-600 px-7 py-4 font-bold text-white shadow-lg shadow-red-950/30 transition hover:brightness-110"
-                        >
-                          <Mic size={21} /> Start Recording
-                        </button>
-                      ) : (
-                        <button
-                          onClick={stopRecording}
-                          className="flex w-full max-w-xs items-center justify-center gap-3 rounded-full bg-slate-100 px-7 py-4 font-bold text-black transition hover:bg-white"
-                        >
-                          <Square size={18} /> Stop Recording
-                        </button>
-                      )}
-
-                      <p className="text-center text-xs text-slate-500">
-                        Your browser will ask for microphone permission.
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* PLAYBACK */}
-                  <div className="rounded-2xl border border-slate-800 bg-[#0b1426] p-5 md:p-6">
-                    <div className="flex items-center gap-3">
-                      <div className="rounded-xl bg-cyan-400/10 p-3 text-cyan-300">
-                        <Headphones size={24} />
-                      </div>
-                      <div>
-                        <h3 className="font-bold">Vocal Playback</h3>
-                        <p className="text-xs text-slate-500">
-                          Listen to your latest recording or uploaded audio.
-                        </p>
-                      </div>
-                    </div>
-
-                    {vocalAudioUrl ? (
-                      <div className="mt-5 rounded-xl border border-slate-700 bg-[#070f1e] p-4">
-                        <div className="flex items-center gap-3">
-                          <div className="rounded-lg bg-purple-500/15 p-3 text-purple-300">
-                            <Music2 size={22} />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold">
-                              {vocalFileName}
-                            </p>
-                            <p className="text-xs text-slate-500">
-                              Audio ready for playback
-                            </p>
-                          </div>
-                          <button
-                            onClick={togglePlayback}
-                            className="rounded-full bg-cyan-400 p-3 text-black"
-                            aria-label={isPlaying ? 'Pause audio' : 'Play audio'}
-                          >
-                            {isPlaying ? (
-                              <Square size={18} />
-                            ) : (
-                              <Play size={18} />
-                            )}
-                          </button>
+                        <div className="mb-4 flex items-center justify-center gap-1">
+                          {Array.from({ length: 25 }, (_, index) => (
+                            <div key={index} className="w-1.5 rounded-full bg-violet-400/80" style={{ height: `${12 + ((index * 17) % 55)}px` }} />
+                          ))}
                         </div>
-
-                        <audio
-                          ref={audioRef}
-                          src={vocalAudioUrl}
-                          controls
-                          className="mt-4 w-full"
-                          onPlay={() => setIsPlaying(true)}
-                          onPause={() => setIsPlaying(false)}
-                          onEnded={() => setIsPlaying(false)}
-                        />
-                      </div>
-                    ) : (
-                      <div className="mt-5 rounded-xl border border-dashed border-slate-700 p-8 text-center">
-                        <Volume2 className="mx-auto text-slate-600" size={30} />
-                        <p className="mt-3 text-sm font-semibold text-slate-300">
-                          No vocal recording yet
-                        </p>
-                        <p className="mt-1 text-xs text-slate-500">
-                          Record a take or upload an audio file to preview it here.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* UPLOAD VOCALS */}
-                  <div className="rounded-2xl border border-slate-800 bg-[#0b1426] p-5 md:p-6">
-                    <div className="flex items-center gap-3">
-                      <UploadCloud className="text-cyan-400" size={25} />
-                      <div>
-                        <h3 className="font-bold">Upload Existing Vocals</h3>
-                        <p className="text-xs text-slate-500">
-                          Bring in a vocal recording from your device.
-                        </p>
+                        <div className="text-2xl font-bold tabular-nums">{formatTime(recordingTime)}</div>
+                        <p className="mt-1 text-xs text-slate-500">{recording ? 'Recording in progress' : 'Ready to record'}</p>
                       </div>
                     </div>
 
-                    <input
-                      ref={vocalFileInput}
-                      type="file"
-                      accept="audio/*"
-                      onChange={handleVocalUpload}
-                      className="hidden"
-                    />
-
-                    <button
-                      onClick={() => vocalFileInput.current?.click()}
-                      className="mt-5 flex w-full items-center justify-center gap-3 rounded-xl border border-dashed border-cyan-500/40 bg-cyan-400/5 px-5 py-5 text-sm font-semibold text-cyan-300 transition hover:bg-cyan-400/10"
-                    >
-                      <Plus size={19} /> Choose Audio File
-                    </button>
+                    <div className="mt-5 flex flex-wrap justify-center gap-3">
+                      {!recording ? (
+                        <button onClick={startRecording} className="rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold"><Mic2 className="mr-2 inline" size={17} /> Start recording</button>
+                      ) : (
+                        <button onClick={stopRecording} className="rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold"><Square className="mr-2 inline" size={16} /> Stop recording</button>
+                      )}
+                      <input ref={vocalInputRef} type="file" accept="audio/*" className="hidden" onChange={handleVocalUpload} />
+                      <button onClick={() => vocalInputRef.current?.click()} className="rounded-xl border border-white/10 px-5 py-3 text-sm"><UploadCloud className="mr-2 inline" size={17} /> Upload audio</button>
+                    </div>
 
                     {vocalFileName && (
-                      <p className="mt-3 truncate text-center text-xs text-slate-400">
-                        Selected: {vocalFileName}
-                      </p>
+                      <div className="mt-5 rounded-xl border border-white/10 bg-black/20 p-4">
+                        <div className="flex items-center gap-2 text-sm"><FileText size={17} className="text-violet-300" /> <span className="break-all">{vocalFileName}</span></div>
+                        {audioUrl && <audio ref={audioRef} src={audioUrl} controls className="mt-3 w-full" />}
+                      </div>
                     )}
                   </div>
-                </div>
 
-                {/* VOCAL SETTINGS */}
-                <div className="space-y-5">
-                  <div className="rounded-2xl border border-slate-800 bg-[#0b1426] p-5 md:p-6">
-                    <div className="mb-5 flex items-center gap-3">
-                      <Mic className="text-cyan-400" size={23} />
-                      <div>
-                        <h3 className="font-bold">Voice Configuration</h3>
-                        <p className="text-xs text-slate-500">
-                          Choose your vocal recording setup.
-                        </p>
+                  <div className="space-y-4">
+                    <div className="rounded-2xl border border-white/10 bg-[#101526] p-5">
+                      <h3 className="mb-4 font-semibold">Vocal configuration</h3>
+                      <div className="space-y-4">
+                        <Field label="Voice type" value={voiceType} onChange={setVoiceType} options={['Natural', 'Soft', 'Powerful', 'Airy', 'Deep']} />
+                        <Field label="Vocal style" value={vocalStyle} onChange={setVocalStyle} options={['Melodic', 'Rap', 'Singing', 'Spoken word', 'Choir']} />
+                        <Field label="Effect preset" value={vocalEffect} onChange={setVocalEffect} options={['Studio Clean', 'Warm', 'Room Reverb', 'Wide Vocal', 'Vintage']} />
                       </div>
                     </div>
-
-                    <label className="mb-5 block">
-                      <span className="mb-2 block text-sm font-semibold text-slate-300">
-                        Voice source
-                      </span>
-                      <select
-                        value={voiceType}
-                        onChange={(event) => setVoiceType(event.target.value)}
-                        className="w-full rounded-xl border border-slate-700 bg-[#070f1e] px-4 py-3 text-sm outline-none focus:border-cyan-400"
-                      >
-                        {[
-                          'My own voice',
-                          'Male vocal guide',
-                          'Female vocal guide',
-                          'Group / Choir guide',
-                          'Instrumental reference',
-                        ].map((item) => (
-                          <option key={item}>{item}</option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <label className="mb-5 block">
-                      <span className="mb-2 block text-sm font-semibold text-slate-300">
-                        Vocal style
-                      </span>
-                      <select
-                        value={vocalStyle}
-                        onChange={(event) => setVocalStyle(event.target.value)}
-                        className="w-full rounded-xl border border-slate-700 bg-[#070f1e] px-4 py-3 text-sm outline-none focus:border-cyan-400"
-                      >
-                        {[
-                          'Smooth',
-                          'Powerful',
-                          'Soft',
-                          'Soulful',
-                          'Rap',
-                          'Spoken word',
-                          'Choir style',
-                          'Melodic',
-                        ].map((item) => (
-                          <option key={item}>{item}</option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <label className="block">
-                      <span className="mb-2 block text-sm font-semibold text-slate-300">
-                        Vocal layer
-                      </span>
-                      <select
-                        value={vocalLayer}
-                        onChange={(event) => setVocalLayer(event.target.value)}
-                        className="w-full rounded-xl border border-slate-700 bg-[#070f1e] px-4 py-3 text-sm outline-none focus:border-cyan-400"
-                      >
-                        {[
-                          'Lead vocals',
-                          'Backing vocals',
-                          'Harmony vocals',
-                          'Ad-libs',
-                          'Choir layer',
-                          'Doubles',
-                        ].map((item) => (
-                          <option key={item}>{item}</option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-
-                  {/* VOCAL EFFECTS */}
-                  <div className="rounded-2xl border border-slate-800 bg-[#0b1426] p-5 md:p-6">
-                    <div className="mb-5 flex items-center gap-3">
-                      <SlidersHorizontal className="text-purple-400" size={23} />
-                      <div>
-                        <h3 className="font-bold">Vocal Effects</h3>
-                        <p className="text-xs text-slate-500">
-                          Choose a processing direction.
-                        </p>
+                    <div className="rounded-2xl border border-white/10 bg-[#101526] p-5">
+                      <h3 className="font-semibold">Vocal setup summary</h3>
+                      <div className="mt-4 space-y-3 text-sm text-slate-300">
+                        <div className="flex justify-between"><span className="text-slate-500">Voice</span>{voiceType}</div>
+                        <div className="flex justify-between"><span className="text-slate-500">Style</span>{vocalStyle}</div>
+                        <div className="flex justify-between"><span className="text-slate-500">Preset</span>{vocalEffect}</div>
                       </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                      {[
-                        { name: 'Clean', description: 'Natural sound', icon: Mic },
-                        { name: 'Reverb', description: 'Room ambience', icon: Radio },
-                        { name: 'Echo', description: 'Delay effect', icon: AudioWaveform },
-                        { name: 'Warm', description: 'Warm tone', icon: Volume2 },
-                        { name: 'Studio', description: 'Studio style', icon: Headphones },
-                        { name: 'Bright', description: 'Clear tone', icon: Sparkles },
-                      ].map((effect) => {
-                        const Icon = effect.icon;
-
-                        return (
-                          <button
-                            key={effect.name}
-                            onClick={() => {
-                              setVocalEffect(effect.name);
-                              notify(
-                                `${effect.name} preset selected. Audio processing is not connected yet.`
-                              );
-                            }}
-                            className={`rounded-xl border p-3 text-left transition ${
-                              vocalEffect === effect.name
-                                ? 'border-purple-400 bg-purple-400/10'
-                                : 'border-slate-700 bg-[#070f1e] hover:border-purple-400/50'
-                            }`}
-                          >
-                            <Icon
-                              size={20}
-                              className={
-                                vocalEffect === effect.name
-                                  ? 'text-purple-300'
-                                  : 'text-slate-400'
-                              }
-                            />
-                            <p className="mt-3 text-sm font-bold">
-                              {effect.name}
-                            </p>
-                            <p className="mt-1 text-xs text-slate-500">
-                              {effect.description}
-                            </p>
-                          </button>
-                        );
-                      })}
+                      <button onClick={() => notify('Vocal settings saved for this session.')} className="mt-5 w-full rounded-xl bg-violet-600 px-4 py-3 text-sm font-semibold"><Save className="mr-2 inline" size={16} /> Save vocal settings</button>
                     </div>
                   </div>
-
-                  {/* VOCAL LAYERS SUMMARY */}
-                  <div className="rounded-2xl border border-cyan-900/40 bg-cyan-950/20 p-5">
-                    <div className="flex items-center gap-2 text-cyan-300">
-                      <Layers size={20} />
-                      <h3 className="font-semibold">Current Vocal Setup</h3>
-                    </div>
-
-                    <div className="mt-4 space-y-3 text-sm">
-                      <div className="flex justify-between gap-3">
-                        <span className="text-slate-500">Voice</span>
-                        <span className="font-semibold">{voiceType}</span>
-                      </div>
-                      <div className="flex justify-between gap-3">
-                        <span className="text-slate-500">Style</span>
-                        <span className="font-semibold">{vocalStyle}</span>
-                      </div>
-                      <div className="flex justify-between gap-3">
-                        <span className="text-slate-500">Layer</span>
-                        <span className="font-semibold">{vocalLayer}</span>
-                      </div>
-                      <div className="flex justify-between gap-3">
-                        <span className="text-slate-500">Effect preset</span>
-                        <span className="font-semibold">{vocalEffect}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="rounded-2xl border border-purple-500/20 bg-purple-950/20 p-5">
-                    <div className="flex items-center gap-2 text-purple-300">
-                      <CheckCircle2 size={19} />
-                      <h3 className="font-semibold">Production status</h3>
-                    </div>
-                    <p className="mt-3 text-sm leading-6 text-slate-400">
-                      Microphone recording and local audio playback are
-                      available in this workspace. Applying effects, automatic
-                      vocal enhancement, mixing and permanent cloud storage
-                      will require the NOVA audio-processing backend.
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={() => setActivePage('lyrics')}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-5 py-4 font-semibold text-cyan-300 hover:bg-cyan-400/20"
-                  >
-                    <PenLine size={18} /> Open Songwriting Centre
-                  </button>
                 </div>
               </div>
-            </section>
-          )}
+            )}
 
-          {/* LYRICS AND SONGWRITING CENTRE */}
-          {activePage === 'lyrics' && (
-            <section className="space-y-7">
-              <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-                <div>
-                  <span className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-300">
-                    <BookOpen size={14} /> MUSIC CREATION WORKSPACE
-                  </span>
-                  <h2 className="mt-4 text-3xl font-black md:text-4xl">
-                    Lyrics & Songwriting
-                  </h2>
-                  <p className="mt-2 text-slate-400">
-                    Build your song one section at a time.
-                  </p>
+            {activePage === 'creations' && (
+              <div>
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                  <div><h2 className="text-2xl font-bold">Your Creations</h2><p className="mt-1 text-sm text-slate-400">Your saved music ideas and projects.</p></div>
+                  <button onClick={() => selectPage('creation')} className="rounded-xl bg-violet-600 px-4 py-3 text-sm font-semibold"><Plus className="mr-2 inline" size={16} /> New project</button>
                 </div>
-
-                <button
-                  onClick={() => setActivePage('creation')}
-                  className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 px-5 py-3 font-semibold text-slate-200 hover:border-cyan-400"
-                >
-                  <ChevronRight className="rotate-180" size={18} />
-                  Back to Creation
-                </button>
-              </div>
-
-              <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-                <div className="space-y-5">
-                  {/* SONG DETAILS */}
-                  <div className="rounded-2xl border border-slate-800 bg-[#0b1426] p-5 md:p-6">
-                    <div className="mb-5 flex items-center gap-3">
-                      <FileText className="text-cyan-400" size={23} />
-                      <div>
-                        <h3 className="font-bold">Song Details</h3>
-                        <p className="text-xs text-slate-500">
-                          Set up your songwriting project.
-                        </p>
+                <div className="relative mb-6 max-w-lg">
+                  <Search className="absolute left-3 top-3 text-slate-500" size={18} />
+                  <input value={projectSearch} onChange={event => setProjectSearch(event.target.value)} placeholder="Search your projects..." className="w-full rounded-xl border border-white/10 bg-[#101526] py-3 pl-10 pr-4 text-sm outline-none focus:border-violet-400" />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  {filteredProjects.map(project => (
+                    <div key={project.id} className="rounded-2xl border border-white/10 bg-[#101526] p-5">
+                      <div className="mb-5 flex h-32 items-center justify-center rounded-xl bg-gradient-to-br from-violet-900/60 to-slate-900 text-5xl">{project.emoji}</div>
+                      <div className="flex items-start justify-between gap-3">
+                        <div><h3 className="font-semibold">{project.title}</h3><p className="mt-1 text-xs text-slate-400">{project.genre} · {project.duration}</p></div>
+                        <button onClick={() => { setProjects(current => current.filter(item => item.id !== project.id)); notify('Project removed.'); }} className="text-slate-500 hover:text-red-300"><Trash2 size={17} /></button>
                       </div>
-                    </div>
-
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <label className="block md:col-span-2">
-                        <span className="mb-2 block text-sm font-semibold text-slate-300">
-                          Song title
-                        </span>
-                        <input
-                          value={songTitle}
-                          onChange={(event) => setSongTitle(event.target.value)}
-                          placeholder="Enter your song title"
-                          className="w-full rounded-xl border border-slate-700 bg-[#070f1e] px-4 py-3 outline-none focus:border-cyan-400"
-                        />
-                      </label>
-
-                      <label className="block">
-                        <span className="mb-2 block text-sm font-semibold text-slate-300">
-                          Song theme
-                        </span>
-                        <select
-                          value={songTheme}
-                          onChange={(event) => setSongTheme(event.target.value)}
-                          className="w-full rounded-xl border border-slate-700 bg-[#070f1e] px-4 py-3 outline-none focus:border-cyan-400"
-                        >
-                          {[
-                            'Hope and inspiration',
-                            'Friendship',
-                            'Family',
-                            'Celebration',
-                            'Personal growth',
-                            'Peace',
-                            'Nature',
-                            'Gratitude',
-                            'Dreams and ambition',
-                            'Other',
-                          ].map((item) => (
-                            <option key={item}>{item}</option>
-                          ))}
-                        </select>
-                      </label>
-
-                      <label className="block">
-                        <span className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-300">
-                          <Languages size={16} /> Lyrics language
-                        </span>
-                        <select
-                          value={songLanguage}
-                          onChange={(event) => setSongLanguage(event.target.value)}
-                          className="w-full rounded-xl border border-slate-700 bg-[#070f1e] px-4 py-3 outline-none focus:border-cyan-400"
-                        >
-                          {[
-                            'English',
-                            'Luganda',
-                            'Swahili',
-                            'French',
-                            'Spanish',
-                            'Arabic',
-                            'Other',
-                          ].map((item) => (
-                            <option key={item}>{item}</option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
-                  </div>
-
-                  {/* LYRIC SECTIONS */}
-                  {[
-                    {
-                      title: 'Verse 1',
-                      subtitle: 'Introduce the story or idea of your song.',
-                      value: verse1,
-                      change: setVerse1,
-                      placeholder: 'Write the opening lines of your song...',
-                    },
-                    {
-                      title: 'Chorus',
-                      subtitle: 'Write the main message or memorable part.',
-                      value: chorus,
-                      change: setChorus,
-                      placeholder: 'Write the main chorus or repeated lines...',
-                    },
-                    {
-                      title: 'Verse 2',
-                      subtitle: 'Continue or develop the story.',
-                      value: verse2,
-                      change: setVerse2,
-                      placeholder: 'Write the next part of your song...',
-                    },
-                    {
-                      title: 'Bridge',
-                      subtitle: 'Add a new perspective or musical moment.',
-                      value: bridge,
-                      change: setBridge,
-                      placeholder: 'Write a contrasting section...',
-                    },
-                  ].map((section) => (
-                    <div
-                      key={section.title}
-                      className="rounded-2xl border border-slate-800 bg-[#0b1426] p-5"
-                    >
-                      <div className="mb-3 flex items-center justify-between gap-3">
-                        <div>
-                          <h3 className="font-bold text-cyan-300">
-                            {section.title}
-                          </h3>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {section.subtitle}
-                          </p>
-                        </div>
-                        <span className="rounded-lg bg-slate-800 px-3 py-1 text-xs text-slate-400">
-                          {section.value.trim()
-                            ? section.value.trim().split(/\s+/).length
-                            : 0}{' '}
-                          words
-                        </span>
-                      </div>
-
-                      <textarea
-                        value={section.value}
-                        onChange={(event) => section.change(event.target.value)}
-                        rows={5}
-                        placeholder={section.placeholder}
-                        className="w-full resize-y rounded-xl border border-slate-700 bg-[#070f1e] p-4 text-sm leading-7 text-white outline-none placeholder:text-slate-600 focus:border-cyan-400"
-                      />
+                      <p className="mt-3 text-xs text-slate-500">{project.date}</p>
                     </div>
                   ))}
-
-                  <div className="flex flex-col gap-3 sm:flex-row">
-                    <button
-                      onClick={saveLyrics}
-                      className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 px-5 py-3 font-bold text-black"
-                    >
-                      <Save size={18} /> Save Lyrics
-                    </button>
-                    <button
-                      onClick={copyLyrics}
-                      className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-700 px-5 py-3 font-semibold hover:border-cyan-400"
-                    >
-                      <Copy size={18} /> Copy Lyrics
-                    </button>
-                  </div>
                 </div>
-
-                {/* LYRIC ASSISTANT AND PREVIEW */}
-                <div className="space-y-5">
-                  <div className="rounded-2xl border border-purple-500/30 bg-gradient-to-br from-[#171333] to-[#0b1426] p-5 md:p-6">
-                    <div className="flex items-center gap-3">
-                      <div className="rounded-xl bg-purple-400/15 p-3 text-purple-300">
-                        <WandSparkles size={25} />
-                      </div>
-                      <div>
-                        <h3 className="font-bold">NOVA Lyric Assistant</h3>
-                        <p className="text-xs text-slate-400">
-                          Your songwriting companion
-                        </p>
-                      </div>
-                    </div>
-
-                    <p className="mt-4 text-sm leading-6 text-slate-300">
-                      Get help developing song ideas, improving structure,
-                      exploring rhymes and finding words that express your
-                      theme.
-                    </p>
-
-                    <div className="mt-4 rounded-xl border border-purple-400/20 bg-black/20 p-4">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-purple-300">
-                        Current project
-                      </p>
-                      <p className="mt-2 text-sm text-white">
-                        {songTitle || 'Untitled song'}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-400">
-                        {songTheme} · {songLanguage} · {genre}
-                      </p>
-                    </div>
-
-                    <button
-                      onClick={requestLyricHelp}
-                      className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-500 to-cyan-500 px-4 py-3 font-bold text-white"
-                    >
-                      <Sparkles size={18} /> Get AI Lyric Suggestions
-                    </button>
-
-                    <p className="mt-3 text-center text-xs text-slate-500">
-                      AI writing connection is not active yet.
-                    </p>
-                  </div>
-
-                  {/* LYRICS PREVIEW */}
-                  <div className="rounded-2xl border border-slate-800 bg-[#0b1426] p-5">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <BookOpen className="text-cyan-400" size={22} />
-                        <div>
-                          <h3 className="font-bold">Lyrics Preview</h3>
-                          <p className="text-xs text-slate-500">
-                            Review your song structure.
-                          </p>
-                        </div>
-                      </div>
-
-                      <button
-                        onClick={() =>
-                          setShowLyricsPreview(!showLyricsPreview)
-                        }
-                        className="text-sm font-semibold text-cyan-400"
-                      >
-                        {showLyricsPreview ? 'Hide' : 'Show'}
-                      </button>
-                    </div>
-
-                    {showLyricsPreview && (
-                      <div className="mt-5 space-y-5 rounded-xl bg-[#070f1e] p-4">
-                        <div>
-                          <h4 className="text-lg font-bold">
-                            {songTitle || 'Untitled song'}
-                          </h4>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {songTheme} · {songLanguage}
-                          </p>
-                        </div>
-
-                        {[
-                          { title: 'VERSE 1', value: verse1 },
-                          { title: 'CHORUS', value: chorus },
-                          { title: 'VERSE 2', value: verse2 },
-                          { title: 'BRIDGE', value: bridge },
-                        ].map((part) => (
-                          <div key={part.title}>
-                            <h5 className="mb-2 text-xs font-bold tracking-widest text-cyan-300">
-                              {part.title}
-                            </h5>
-                            <p className="whitespace-pre-wrap text-sm leading-7 text-slate-300">
-                              {part.value || 'No lyrics added yet.'}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {!showLyricsPreview && (
-                      <p className="mt-4 text-sm text-slate-500">
-                        Open the preview to see all your lyric sections together.
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="rounded-2xl border border-cyan-900/40 bg-cyan-950/20 p-5">
-                    <div className="flex items-center gap-2 text-cyan-300">
-                      <CheckCircle2 size={19} />
-                      <h3 className="font-semibold">Songwriting tip</h3>
-                    </div>
-                    <p className="mt-3 text-sm leading-6 text-slate-400">
-                      Try to keep the chorus focused on one memorable message.
-                      Read your lines aloud to check their rhythm before moving
-                      to music production.
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={() => setActivePage('vocals')}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-purple-400/30 bg-purple-400/10 px-5 py-4 font-semibold text-purple-300 hover:bg-purple-400/20"
-                  >
-                    Continue to Vocal Studio <ArrowRight size={18} />
-                  </button>
-                </div>
+                {filteredProjects.length === 0 && <p className="rounded-xl border border-white/10 p-8 text-center text-sm text-slate-400">No projects found.</p>}
               </div>
-            </section>
-          )}
+            )}
 
-          {/* YOUR CREATIONS PAGE */}
-          {activePage === 'creations' && (
-            <section>
-              <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-                <div>
-                  <h2 className="text-3xl font-black">Your Creations</h2>
-                  <p className="mt-2 text-slate-400">
-                    Manage and explore your music projects.
-                  </p>
-                </div>
-
-                <button
-                  onClick={() => setActivePage('creation')}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-purple-600 px-5 py-3 font-bold text-black"
-                >
-                  <Plus size={19} /> Create Music
-                </button>
-              </div>
-
-              <div className="mt-7 flex items-center gap-3 rounded-xl border border-slate-800 bg-[#0b1426] px-4">
-                <Search className="text-slate-500" size={19} />
-                <input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search your projects..."
-                  className="w-full bg-transparent py-4 text-sm outline-none"
-                />
-              </div>
-
-              <div className="mt-7 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
-                {filteredProjects.map((project) => (
-                  <button
-                    key={project.title}
-                    onClick={() => openProject(project.title)}
-                    className="rounded-2xl border border-slate-800 bg-[#0b1426] p-3 text-left transition hover:border-cyan-400/60"
-                  >
-                    <div
-                      className={`flex aspect-square items-center justify-center rounded-xl bg-gradient-to-br ${project.color} text-6xl`}
-                    >
-                      {project.emoji}
-                    </div>
-                    <div className="mt-3 flex items-center justify-between gap-2">
-                      <span className="truncate font-bold">
-                        {project.title}
-                      </span>
-                      <MoreHorizontal
-                        size={18}
-                        className="shrink-0 text-slate-500"
-                      />
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {project.genre} · Draft
-                    </p>
-                  </button>
-                ))}
-              </div>
-
-              {filteredProjects.length === 0 && (
-                <p className="mt-12 text-center text-slate-500">
-                  No matching projects found.
-                </p>
-              )}
-            </section>
-          )}
-
-          {/* DISCOVER PAGE */}
-          {activePage === 'discover' && (
-            <section>
+            {activePage === 'discover' && (
               <div>
-                <h2 className="text-3xl font-black">Discover Music</h2>
-                <p className="mt-2 text-slate-400">
-                  Explore genres, sounds and creative inspiration.
-                </p>
+                <SectionTitle title="Discover Music" subtitle="Explore genres and find inspiration for your next creation." />
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  {[
+                    { name: 'Afrobeats', emoji: '🌍', description: 'Modern African rhythms and melodies.' },
+                    { name: 'Amapiano', emoji: '🎹', description: 'South African-inspired electronic grooves.' },
+                    { name: 'Hip Hop', emoji: '🎤', description: 'Beats, rhythm and expressive storytelling.' },
+                    { name: 'R&B', emoji: '💜', description: 'Melodic sounds and soulful arrangements.' },
+                    { name: 'Gospel', emoji: '🙌', description: 'Inspirational music and uplifting harmonies.' },
+                    { name: 'Electronic', emoji: '⚡', description: 'Creative digital sounds and dance rhythms.' },
+                    { name: 'Jazz', emoji: '🎷', description: 'Expressive instruments and rich harmonies.' },
+                    { name: 'Afro Fusion', emoji: '🥁', description: 'A blend of African and global sounds.' },
+                    { name: 'Cinematic', emoji: '🎬', description: 'Atmospheric sounds for visual storytelling.' }
+                  ].map(item => (
+                    <button key={item.name} onClick={() => { setGenre(item.name); selectPage('creation'); }} className="rounded-2xl border border-white/10 bg-[#101526] p-5 text-left transition hover:border-violet-400/50">
+                      <div className="mb-4 text-4xl">{item.emoji}</div>
+                      <h3 className="font-semibold">{item.name}</h3>
+                      <p className="mt-2 text-sm text-slate-400">{item.description}</p>
+                      <div className="mt-4 flex items-center gap-2 text-sm text-violet-300">Create with this genre <ArrowRight size={15} /></div>
+                    </button>
+                  ))}
+                </div>
               </div>
+            )}
+          </div>
 
-              <div className="mt-7 grid grid-cols-2 gap-4 md:grid-cols-3">
-                {genres.map((item) => (
-                  <button
-                    key={item.name}
-                    onClick={() => {
-                      setGenre(item.name);
-                      setActivePage('creation');
-                      notify(`${item.name} selected. Describe your music idea.`);
-                    }}
-                    className={`relative flex min-h-40 flex-col justify-end overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br ${item.color} p-5 text-left transition hover:scale-[1.02]`}
-                  >
-                    <span className="mb-3 text-5xl">{item.emoji}</span>
-                    <span className="text-xl font-bold">{item.name}</span>
-                    <span className="mt-1 text-sm text-white/70">
-                      Explore this genre
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="mt-9 rounded-3xl border border-purple-500/30 bg-gradient-to-r from-purple-950/60 to-cyan-950/40 p-7">
-                <WandSparkles
-                  className="mb-4 text-cyan-400"
-                  size={30}
-                />
-                <h3 className="text-2xl font-bold">Find your next sound</h3>
-                <p className="mt-2 max-w-xl text-slate-400">
-                  Explore musical ideas and use them as inspiration for your
-                  next creation.
-                </p>
-                <button
-                  onClick={() => setActivePage('creation')}
-                  className="mt-5 rounded-xl bg-cyan-400 px-5 py-3 font-bold text-black"
-                >
-                  Start Creating <ArrowRight className="ml-2 inline" size={17} />
+          <nav className="fixed bottom-0 left-0 right-0 z-20 grid grid-cols-5 border-t border-white/10 bg-[#0c1020]/95 px-1 py-2 backdrop-blur-xl lg:hidden">
+            {[
+              { id: 'creation' as Page, label: 'Create', icon: Home },
+              { id: 'instruments' as Page, label: 'Sounds', icon: Drum },
+              { id: 'creations' as Page, label: 'Projects', icon: Heart },
+              { id: 'lyrics' as Page, label: 'Lyrics', icon: PenLine },
+              { id: 'vocals' as Page, label: 'Vocals', icon: Mic }
+            ].map(item => {
+              const Icon = item.icon;
+              return (
+                <button key={item.id} onClick={() => selectPage(item.id)} className={`flex flex-col items-center gap-1 py-1 text-[10px] ${activePage === item.id ? 'text-violet-300' : 'text-slate-500'}`}>
+                  <Icon size={19} />{item.label}
                 </button>
-              </div>
-            </section>
-          )}
-        </div>
-      </main>
+              );
+            })}
+          </nav>
+        </main>
+      </div>
 
-      {/* NOTIFICATION */}
       {notice && (
-        <div className="fixed bottom-5 left-1/2 z-50 flex max-w-[90%] -translate-x-1/2 items-center gap-3 rounded-xl border border-cyan-500/40 bg-[#101d32] px-5 py-4 text-sm text-white shadow-2xl">
-          <Sparkles className="shrink-0 text-cyan-400" size={19} />
-          {notice}
-          <button
-            onClick={() => setNotice('')}
-            aria-label="Close notification"
-          >
-            <X size={17} className="text-slate-400" />
-          </button>
+        <div className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-white/10 bg-[#20263a] px-5 py-3 text-center text-sm text-white shadow-2xl lg:bottom-6">
+          <CheckCircle2 className="mr-2 inline text-emerald-400" size={17} />{notice}
         </div>
       )}
     </div>
