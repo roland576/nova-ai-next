@@ -1,7 +1,7 @@
-
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Menu, X, Plus, Mic, AudioLines, Sparkles, PenSquare,
   MoreVertical, Folder, Music, Film, Code2, BookOpen,
@@ -36,6 +36,8 @@ type SpeechWindow = Window & {
 };
 
 export default function NovaDashboard() {
+  const router = useRouter();
+
   const [panel, setPanel] = useState<Panel>(null);
   const [promptText, setPromptText] = useState('');
   const [notice, setNotice] = useState('');
@@ -49,10 +51,27 @@ export default function NovaDashboard() {
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const studioItems = [
-    { label: 'Music studio', icon: Music, description: 'Create music and audio' },
-    { label: 'Movie studio', icon: Film, description: 'Create videos and films' },
-    { label: 'Development centre', icon: Code2, description: 'Build apps and software' },
-    { label: 'Author centre', icon: BookOpen, description: 'Write and develop content' },
+    {
+      label: 'Movie studio',
+      icon: Film,
+      description: 'Create videos and films',
+      href: '/dashboard/movie-studio',
+    },
+    {
+      label: 'Music studio',
+      icon: Music,
+      description: 'Create music and audio',
+    },
+    {
+      label: 'Author centre',
+      icon: BookOpen,
+      description: 'Write and develop content',
+    },
+    {
+      label: 'Development centre',
+      icon: Code2,
+      description: 'Build apps and software',
+    },
   ];
 
   const optionItems = [
@@ -558,6 +577,12 @@ export default function NovaDashboard() {
                   className="studio-card"
                   onClick={() => {
                     closePanel();
+
+                    if (studio.href) {
+                      router.push(studio.href);
+                      return;
+                    }
+
                     showNotice(
                       `${studio.label} selected. Studio functionality is not connected yet.`
                     );
