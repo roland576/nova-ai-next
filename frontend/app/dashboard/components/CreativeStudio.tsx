@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import DevelopmentCentre from "./creative/development-centre/DevelopmentCentre";
+import AuthorCentre from "./creative/author-centre/AuthorCentre";
 
 export interface CreativeStudioProps {
   isOpen?: boolean;
@@ -109,17 +110,26 @@ export default function CreativeStudio({
     );
   }
 
+  // Open Author Centre directly inside the Creative Studio workspace
+  if (activeWorkspace === "author-centre") {
+    return (
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-[#080b14]">
+        <AuthorCentre onBack={() => setActiveWorkspace(null)} />
+      </div>
+    );
+  }
+
   const handleOpenStudio = (pkg: StudioPackage) => {
     if (onSelectStudio) {
       onSelectStudio(pkg.id);
     }
 
-    if (pkg.id === "development-centre") {
-      setActiveWorkspace("development-centre");
+    if (pkg.id === "development-centre" || pkg.id === "author-centre") {
+      setActiveWorkspace(pkg.id);
       return;
     }
 
-    // Route to Music Studio, Movie Studio, or Author Centre pages
+    // Route to Music Studio or Movie Studio pages
     router.push(pkg.route);
   };
 
