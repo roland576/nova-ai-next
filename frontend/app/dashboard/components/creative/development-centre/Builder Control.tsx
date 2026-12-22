@@ -42,12 +42,41 @@ const BUILD_CATEGORIES: BuildCategory[] = [
   "Others",
 ];
 
-const TEMPLATES = [
-  { id: "Dashboard", label: "Dashboard", desc: "Analytics, sidebar & metric cards" },
-  { id: "Login", label: "Login", desc: "Auth screens & session flow" },
-  { id: "E-Commerce", label: "E-Commerce", desc: "Product grids, cart & checkout" },
-  { id: "Colour themes", label: "Colour themes", desc: "Custom palette & dark/light mode" },
-];
+const TEMPLATES_BY_CATEGORY: Record<
+  BuildCategory,
+  { id: string; label: string; desc: string }[]
+> = {
+  Apps: [
+    { id: "Dashboard", label: "Dashboard", desc: "Analytics, sidebar & metric cards" },
+    { id: "Login", label: "Login", desc: "Auth screens & session flow" },
+    { id: "E-Commerce", label: "E-Commerce", desc: "Shop, cart & Mobile Money" },
+    { id: "Colour themes", label: "Colour themes", desc: "Custom palette & dark/light mode" },
+  ],
+  Websites: [
+    { id: "SaaS Landing", label: "SaaS Landing", desc: "Hero, pricing & FAQ sections" },
+    { id: "E-Commerce", label: "E-Commerce", desc: "Online storefront & checkout" },
+    { id: "Booking & Portfolio", label: "Booking & Portfolio", desc: "Services, gallery & calendar" },
+    { id: "Colour themes", label: "Colour themes", desc: "Brand palette & responsive grid" },
+  ],
+  Games: [
+    { id: "2D Arcade", label: "2D Arcade", desc: "Score, lives & touch/key controls" },
+    { id: "Puzzle & Quiz", label: "Puzzle & Quiz", desc: "Levels, timer & hint system" },
+    { id: "Multiplayer Lobby", label: "Multiplayer Lobby", desc: "Leaderboard & match rooms" },
+    { id: "Colour themes", label: "Colour themes", desc: "Retro, neon & adventure skins" },
+  ],
+  Software: [
+    { id: "Dashboard", label: "Dashboard", desc: "Admin panel & data tables" },
+    { id: "Login", label: "Login", desc: "Role-based access & API keys" },
+    { id: "CRM & Inventory", label: "CRM & Inventory", desc: "Records, invoices & reports" },
+    { id: "Colour themes", label: "Colour themes", desc: "Enterprise dark/light UI" },
+  ],
+  Others: [
+    { id: "Dashboard", label: "Dashboard", desc: "General workspace & cards" },
+    { id: "Login", label: "Login", desc: "Member sign-in portal" },
+    { id: "AI Tool & Chatbot", label: "AI Tool & Chatbot", desc: "Prompt input & smart output" },
+    { id: "Colour themes", label: "Colour themes", desc: "Custom starter palette" },
+  ],
+};
 
 const ACCENT_COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ec4899", "#06b6d4"];
 
@@ -96,6 +125,14 @@ export default function BuilderControls({
   setSelectedAppLocale,
   onUploadSupportFiles,
 }: BuilderControlsProps) {
+  const activeTemplates = TEMPLATES_BY_CATEGORY[selectedCategory];
+
+  const handleCategorySwitch = (category: BuildCategory) => {
+    setSelectedCategory(category);
+    const firstTemplate = TEMPLATES_BY_CATEGORY[category][0]?.id || "Dashboard";
+    setSelectedTemplate(firstTemplate);
+  };
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {/* 1. Select What to Build */}
@@ -108,7 +145,7 @@ export default function BuilderControls({
               <button
                 key={category}
                 type="button"
-                onClick={() => setSelectedCategory(category)}
+                onClick={() => handleCategorySwitch(category)}
                 style={{
                   backgroundColor: active ? "#2563eb" : theme.bg,
                   color: active ? "#ffffff" : theme.text,
@@ -127,9 +164,15 @@ export default function BuilderControls({
         </div>
       </div>
 
-      {/* 2. Templates */}
+      {/* 2. Dynamic Templates (4 per Category) */}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <label style={{ fontSize: 13, fontWeight: 600 }}>Templates</label>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <label style={{ fontSize: 13, fontWeight: 600 }}>
+            {selectedCategory} Templates
+          </label>
+          <span style={{ fontSize: 11, color: theme.muted }}>4 presets</span>
+        </div>
+
         <div
           style={{
             display: "grid",
@@ -137,7 +180,7 @@ export default function BuilderControls({
             gap: 8,
           }}
         >
-          {TEMPLATES.map((tpl) => {
+          {activeTemplates.map((tpl) => {
             const active = selectedTemplate === tpl.id;
             return (
               <button
