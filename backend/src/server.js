@@ -4,7 +4,6 @@ const cors = require("cors");
 require("dotenv").config();
 
 const authRoutes = require("./routes/auth");
-
 const movieRoutes = require("./routes/movie.routes");
 const musicRoutes = require("./routes/music.routes");
 const authorRoutes = require("./routes/author.routes");
@@ -12,11 +11,13 @@ const developmentRoutes = require("./routes/development.routes");
 const projectsRoutes = require("./routes/projects.routes");
 const uploadsRoutes = require("./routes/uploads.routes");
 const paymentsRoutes = require("./routes/payments.routes");
+const aiRoutes = require("./routes/ai.routes");
+const usageRoutes = require("./routes/usage.routes");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// 1. CORE CONFIGURATION
+// CORE CONFIGURATION
 
 app.use(cors({
   origin: process.env.FRONTEND_URL || true,
@@ -26,90 +27,64 @@ app.use(cors({
 
 app.use(express.json({ limit: "10mb" }));
 
-// 2. AUTHENTICATION
+// AUTHENTICATION
 
 app.use("/api/auth", authRoutes);
 
-// 3. CREATIVE STUDIO ROUTES
+// CREATIVE STUDIOS
 
 app.use("/api/movie", movieRoutes);
 app.use("/api/music", musicRoutes);
 app.use("/api/author", authorRoutes);
 app.use("/api/development", developmentRoutes);
 
-// 4. PROJECT MANAGEMENT
+// PROJECTS AND UPLOADS
 
 app.use("/api/projects", projectsRoutes);
-
-// 5. MEDIA UPLOADS
-
 app.use("/api/uploads", uploadsRoutes);
 
-// 6. PAYMENTS
+// PAYMENTS, AI AND USAGE
 
 app.use("/api/payments", paymentsRoutes);
+app.use("/api/ai", aiRoutes);
+app.use("/api/usage", usageRoutes);
 
-// 7. CREATIVE STUDIO DEPARTMENT DIRECTORY
+// CREATIVE STUDIO DIRECTORY
 
 const studios = {
   movie: {
     name: "Movie Studio",
     features: [
-      "movie-ideas",
-      "categories",
-      "characters",
-      "scenes",
-      "music-and-sound",
-      "production-settings",
-      "media-uploads",
-      "timeline-and-editing",
-      "video-generation",
-      "preview-and-export"
+      "movie-ideas", "categories", "characters", "scenes",
+      "music-and-sound", "production-settings", "media-uploads",
+      "timeline-and-editing", "video-generation", "preview-and-export"
     ]
   },
-
   music: {
     name: "Music Studio",
     features: [
-      "music-generation",
-      "instrument-library",
-      "songwriting",
-      "vocal-recording",
-      "audio-uploads",
-      "music-timeline",
-      "audio-editing",
-      "playback-and-export"
+      "music-generation", "instrument-library", "songwriting",
+      "vocal-recording", "audio-uploads", "music-timeline",
+      "audio-editing", "playback-and-export"
     ]
   },
-
   author: {
     name: "Author Centre",
     features: [
-      "book-writing",
-      "article-writing",
-      "story-writing",
-      "script-writing",
-      "document-editing",
-      "proofreading",
-      "publishing"
+      "book-writing", "article-writing", "story-writing",
+      "script-writing", "document-editing", "proofreading", "publishing"
     ]
   },
-
   development: {
     name: "Development Centre",
     features: [
-      "code-generation",
-      "code-editing",
-      "debugging",
-      "project-management",
-      "testing",
-      "documentation",
-      "deployment"
+      "code-generation", "code-editing", "debugging",
+      "project-management", "testing", "documentation", "deployment"
     ]
   }
 };
 
-// 8. ORIGINAL STUDIO API — PRESERVED
+// ORIGINAL STUDIO ENDPOINTS
 
 app.get("/api/studios", (req, res) => {
   res.json({
@@ -162,7 +137,7 @@ app.post("/api/studios/:studio/generate", (req, res) => {
   });
 });
 
-// 9. ROOT ENDPOINT
+// ROOT
 
 app.get("/", (req, res) => {
   res.json({
@@ -173,7 +148,7 @@ app.get("/", (req, res) => {
   });
 });
 
-// 10. HEALTH MONITORING
+// HEALTH
 
 app.get("/api/health", (req, res) => {
   res.json({
@@ -183,7 +158,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// 11. API NOT FOUND
+// NOT FOUND
 
 app.use("/api", (req, res) => {
   res.status(404).json({
@@ -192,7 +167,7 @@ app.use("/api", (req, res) => {
   });
 });
 
-// 12. GLOBAL ERROR HANDLER
+// ERROR HANDLER
 
 app.use((err, req, res, next) => {
   console.error("NOVA backend error:", err.message);
@@ -203,7 +178,7 @@ app.use((err, req, res, next) => {
   });
 });
 
-// 13. START SERVER
+// START SERVER
 
 app.listen(PORT, () => {
   console.log(`NOVA AI backend running on port ${PORT}`);
