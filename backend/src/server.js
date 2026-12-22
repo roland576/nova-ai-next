@@ -5,12 +5,18 @@ require("dotenv").config();
 
 const authRoutes = require("./routes/auth");
 
+const movieRoutes = require("./routes/movie.routes");
+const musicRoutes = require("./routes/music.routes");
+const authorRoutes = require("./routes/author.routes");
+const developmentRoutes = require("./routes/development.routes");
+const projectsRoutes = require("./routes/projects.routes");
+const uploadsRoutes = require("./routes/uploads.routes");
+const paymentsRoutes = require("./routes/payments.routes");
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// --------------------------------------------------
 // 1. CORE CONFIGURATION
-// --------------------------------------------------
 
 app.use(cors({
   origin: process.env.FRONTEND_URL || true,
@@ -20,15 +26,30 @@ app.use(cors({
 
 app.use(express.json({ limit: "10mb" }));
 
-// --------------------------------------------------
 // 2. AUTHENTICATION
-// --------------------------------------------------
 
 app.use("/api/auth", authRoutes);
 
-// --------------------------------------------------
-// 3. NOVA CREATIVE STUDIO DEPARTMENTS
-// --------------------------------------------------
+// 3. CREATIVE STUDIO ROUTES
+
+app.use("/api/movie", movieRoutes);
+app.use("/api/music", musicRoutes);
+app.use("/api/author", authorRoutes);
+app.use("/api/development", developmentRoutes);
+
+// 4. PROJECT MANAGEMENT
+
+app.use("/api/projects", projectsRoutes);
+
+// 5. MEDIA UPLOADS
+
+app.use("/api/uploads", uploadsRoutes);
+
+// 6. PAYMENTS
+
+app.use("/api/payments", paymentsRoutes);
+
+// 7. CREATIVE STUDIO DEPARTMENT DIRECTORY
 
 const studios = {
   movie: {
@@ -88,11 +109,8 @@ const studios = {
   }
 };
 
-// --------------------------------------------------
-// 4. CREATIVE STUDIO API
-// --------------------------------------------------
+// 8. ORIGINAL STUDIO API — PRESERVED
 
-// List all Creative Studio departments
 app.get("/api/studios", (req, res) => {
   res.json({
     success: true,
@@ -101,7 +119,6 @@ app.get("/api/studios", (req, res) => {
   });
 });
 
-// Get information about one department
 app.get("/api/studios/:studio", (req, res) => {
   const studio = studios[req.params.studio];
 
@@ -119,7 +136,6 @@ app.get("/api/studios/:studio", (req, res) => {
   });
 });
 
-// Shared generation endpoint
 app.post("/api/studios/:studio/generate", (req, res) => {
   const studio = studios[req.params.studio];
 
@@ -139,7 +155,6 @@ app.post("/api/studios/:studio/generate", (req, res) => {
     });
   }
 
-  // AI provider integrations will be connected here.
   return res.status(503).json({
     success: false,
     department: req.params.studio,
@@ -147,9 +162,7 @@ app.post("/api/studios/:studio/generate", (req, res) => {
   });
 });
 
-// --------------------------------------------------
-// 5. NOVA AI ROOT ENDPOINT
-// --------------------------------------------------
+// 9. ROOT ENDPOINT
 
 app.get("/", (req, res) => {
   res.json({
@@ -160,9 +173,7 @@ app.get("/", (req, res) => {
   });
 });
 
-// --------------------------------------------------
-// 6. HEALTH MONITORING
-// --------------------------------------------------
+// 10. HEALTH MONITORING
 
 app.get("/api/health", (req, res) => {
   res.json({
@@ -172,9 +183,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// --------------------------------------------------
-// 7. API NOT FOUND
-// --------------------------------------------------
+// 11. API NOT FOUND
 
 app.use("/api", (req, res) => {
   res.status(404).json({
@@ -183,22 +192,18 @@ app.use("/api", (req, res) => {
   });
 });
 
-// --------------------------------------------------
-// 8. ERROR HANDLER
-// --------------------------------------------------
+// 12. GLOBAL ERROR HANDLER
 
 app.use((err, req, res, next) => {
   console.error("NOVA backend error:", err.message);
 
-  res.status(err.status || 500).json({
+  res.status(err.status || err.statusCode || 500).json({
     success: false,
     message: "An unexpected NOVA backend error occurred"
   });
 });
 
-// --------------------------------------------------
-// 9. START SERVER
-// --------------------------------------------------
+// 13. START SERVER
 
 app.listen(PORT, () => {
   console.log(`NOVA AI backend running on port ${PORT}`);
