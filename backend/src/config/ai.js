@@ -1,3 +1,4 @@
+
 const aiConfig = {
   defaultProvider: process.env.AI_DEFAULT_PROVIDER || "openai",
 
@@ -22,15 +23,25 @@ const aiConfig = {
   },
 
   departments: {
+    chat: {
+      provider:
+        process.env.CHAT_AI_PROVIDER ||
+        process.env.AI_DEFAULT_PROVIDER ||
+        "openai"
+    },
+
     movie: {
       provider: process.env.MOVIE_AI_PROVIDER || "openai"
     },
+
     music: {
       provider: process.env.MUSIC_AI_PROVIDER || "music-provider"
     },
+
     author: {
       provider: process.env.AUTHOR_AI_PROVIDER || "openai"
     },
+
     development: {
       provider: process.env.DEVELOPMENT_AI_PROVIDER || "openai"
     }
