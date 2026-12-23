@@ -1,23 +1,30 @@
+
 const aiConfig = require("../../config/ai");
 
-// Movie AI service
-exports.generateMovie = async (movieData) => {
-  const providerName =
-    aiConfig.departments.movie.provider;
+// NOVA AI Movie Generation Service
 
-  const provider =
-    aiConfig.providers[providerName];
+exports.generateMovie = async (movieData = {}) => {
+  if (!movieData || typeof movieData !== "object" || Array.isArray(movieData)) {
+    const error = new Error("Invalid movie generation request.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const providerName = aiConfig.departments.movie.provider;
+  const provider = aiConfig.providers[providerName];
 
   if (!provider || !provider.enabled) {
     const error = new Error(
       "Movie AI provider is not configured."
     );
-
     error.statusCode = 503;
     throw error;
   }
 
-  // Connect the selected video-generation API here.
+  // Provider integration will be connected here.
+  // Credit deduction and usage recording must happen
+  // only after a real generation workflow is implemented.
+
   const error = new Error(
     "Movie generation provider integration is pending."
   );
