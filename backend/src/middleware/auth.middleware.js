@@ -1,11 +1,41 @@
-const crypto = require("crypto");
 
-// Verify NOVA AI authentication tokens
-const authMiddleware = (req, res, next) => {
+const { createClient } = require("@supabase/supabase-js");
+
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
+
+let supabaseAuth = null;
+
+if (supabaseUrl && supabaseAnonKey) {
+  supabaseAuth = createClient(
+    supabaseUrl,
+    supabaseAnonKey,
+    {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+        detectSessionInUrl: false
+      }
+    }
+  );
+}
+
+// NOVA AI: Verify Supabase authentication sessions
+const authMiddleware = async (req, res, next) => {
   try {
+    if (!supabaseAuth) {
+      return res.status(503).json({
+        success: false,
+        message: "Authentication service is not configured."
+      });
+    }
+
     const authHeader = req.headers.authorization;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    if (
+      !authHeader ||
+      !authHeader.startsWith("Bearer ")
+    ) {
       return res.status(401).json({
         success: false,
         message: "Authentication required."
@@ -13,88 +43,44 @@ const authMiddleware = (req, res, next) => {
     }
 
     const token = authHeader.slice(7).trim();
-    const secret = process.env.JWT_SECRET;
 
-    if (!secret) {
-      return res.status(503).json({
-        success: false,
-        message: "Authentication service is not configured."
-      });
-    }
-
-    const parts = token.split(".");
-
-    if (parts.length !== 3) {
+    if (!token) {
       return res.status(401).json({
         success: false,
-        message: "Invalid authentication token."
+        message: "Authentication token is missing."
       });
     }
 
-    const [encodedHeader, encodedPayload, signature] = parts;
+    // Supabase verifies the token against its Auth service.
+    const {
+      data: { user },
+      error
+    } = await supabaseAuth.auth.getUser(token);
 
-    const header = JSON.parse(
-      Buffer.from(encodedHeader, "base64url").toString("utf8")
-    );
-
-    const payload = JSON.parse(
-      Buffer.from(encodedPayload, "base64url").toString("utf8")
-    );
-
-    // Only accept HMAC SHA-256 tokens
-    if (header.alg !== "HS256") {
+    if (error || !user) {
       return res.status(401).json({
         success: false,
-        message: "Unsupported authentication token."
+        message: "Invalid or expired authentication session."
       });
     }
 
-    const expectedSignature = crypto
-      .createHmac("sha256", secret)
-      .update(`${encodedHeader}.${encodedPayload}`)
-      .digest();
+    req.user = {
+      id: user.id,
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+      app_metadata: user.app_metadata,
+      user_metadata: user.user_metadata
+    };
 
-    const receivedSignature = Buffer.from(signature, "base64url");
+    return next();
 
-    if (
-      receivedSignature.length !== expectedSignature.length ||
-      !crypto.timingSafeEqual(
-        receivedSignature,
-        expectedSignature
-      )
-    ) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid authentication token."
-      });
-    }
-
-    const currentTime = Math.floor(Date.now() / 1000);
-
-    if (
-      typeof payload.exp !== "number" ||
-      payload.exp <= currentTime
-    ) {
-      return res.status(401).json({
-        success: false,
-        message: "Authentication token has expired."
-      });
-    }
-
-    if (
-      typeof payload.nbf === "number" &&
-      payload.nbf > currentTime
-    ) {
-      return res.status(401).json({
-        success: false,
-        message: "Authentication token is not yet valid."
-      });
-    }
-
-    req.user = payload;
-
-    next();
   } catch (error) {
+    console.error(
+      "NOVA authentication verification failed:",
+      error.message
+    );
+
     return res.status(401).json({
       success: false,
       message: "Authentication could not be verified."
