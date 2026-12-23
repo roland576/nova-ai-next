@@ -2,14 +2,15 @@
 const express = require("express");
 const router = express.Router();
 
-const providerService = require("../services/ai/provider.service");
+// Use NOVA's shared AI provider engine
+const providerService = require("../services/provider.service");
 
 // GET /api/ai/providers
 router.get("/providers", (req, res) => {
   try {
     const providers = providerService.getAvailableProviders();
 
-    res.json({
+    return res.json({
       success: true,
       providers: providers.map((name) => ({
         name,
@@ -18,7 +19,7 @@ router.get("/providers", (req, res) => {
       }))
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Unable to retrieve AI providers."
     });
@@ -32,15 +33,17 @@ router.get("/departments/:department", (req, res) => {
       req.params.department
     );
 
-    res.json({
+    return res.json({
       success: true,
       department: req.params.department,
-      configuration: department
+      configuration: {
+        provider: department.provider
+      }
     });
   } catch (error) {
-    res.status(404).json({
+    return res.status(404).json({
       success: false,
-      message: error.message
+      message: "Unknown NOVA AI department."
     });
   }
 });
