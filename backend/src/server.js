@@ -13,6 +13,7 @@ const uploadsRoutes = require("./routes/uploads.routes");
 const paymentsRoutes = require("./routes/payments.routes");
 const aiRoutes = require("./routes/ai.routes");
 const usageRoutes = require("./routes/usage.routes");
+const creditsRoutes = require("./routes/credits.routes");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -43,11 +44,12 @@ app.use("/api/development", developmentRoutes);
 app.use("/api/projects", projectsRoutes);
 app.use("/api/uploads", uploadsRoutes);
 
-// PAYMENTS, AI AND USAGE
+// PAYMENTS, AI, USAGE AND CREDITS
 
 app.use("/api/payments", paymentsRoutes);
 app.use("/api/ai", aiRoutes);
 app.use("/api/usage", usageRoutes);
+app.use("/api/credits", creditsRoutes);
 
 // CREATIVE STUDIO DIRECTORY
 
