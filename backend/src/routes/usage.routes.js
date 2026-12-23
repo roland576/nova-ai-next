@@ -2,44 +2,30 @@
 const express = require("express");
 const router = express.Router();
 
+const authMiddleware = require("../middleware/auth.middleware");
 const usageService = require("../services/usage.service");
 
-// GET /api/usage/:userId
-router.get("/:userId", (req, res) => {
-  try {
-    const records = usageService.getUserUsage(req.params.userId);
+// All usage endpoints require verified Supabase authentication.
+router.use(authMiddleware);
 
-    res.json({
+// GET /api/usage
+// Retrieve only the authenticated user's usage.
+router.get("/", async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+
+    const [records, totalCreditsUsed] = await Promise.all([
+      usageService.getUserUsage(userId),
+      usageService.getTotalCreditsUsed(userId)
+    ]);
+
+    return res.status(200).json({
       success: true,
-      totalCreditsUsed:
-        usageService.getTotalCreditsUsed(req.params.userId),
+      totalCreditsUsed,
       records
     });
   } catch (error) {
-    res.status(400).json({
-      success: false,
-      message: error.message
-    });
-  }
-});
-
-// POST /api/usage/:userId
-router.post("/:userId", (req, res) => {
-  try {
-    const record = usageService.recordUsage(
-      req.params.userId,
-      req.body
-    );
-
-    res.status(201).json({
-      success: true,
-      record
-    });
-  } catch (error) {
-    res.status(400).json({
-      success: false,
-      message: error.message
-    });
+    return next(error);
   }
 });
 
