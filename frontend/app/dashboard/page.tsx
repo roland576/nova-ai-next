@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 
 import MainMenu from './components/MainMenu';
+import { supabase } from '../../lib/supabase';
 
 type Panel = 'menu' | 'studios' | 'options' | null;
 
@@ -43,6 +45,7 @@ export default function NovaDashboard() {
   const [notice, setNotice] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   const [lastResponse, setLastResponse] = useState('');
   const [lastQuestion, setLastQuestion] = useState('');
   const [voiceMode, setVoiceMode] = useState(false);
@@ -212,8 +215,11 @@ export default function NovaDashboard() {
     }
   };
 
-  const sendPrompt = () => {
+  // REAL NOVA AI BACKEND CONNECTION
+  const sendPrompt = async () => {
     const message = promptText.trim();
+
+    if (isGenerating) return;
 
     if (!message) {
       showNotice('Type or speak a message first.');
@@ -224,17 +230,88 @@ export default function NovaDashboard() {
     stopSpeaking();
 
     setLastQuestion(message);
-
-    const demoResponse =
-      `Your message has been received:\n\n"${message}"\n\nNOVA AI is currently running in demonstration mode. Connect an AI model through the backend to receive real AI-generated answers.`;
-
-    setLastResponse(demoResponse);
+    setLastResponse('');
+    setIsGenerating(true);
     setPromptText('');
 
-    showNotice('Message submitted to the NOVA dashboard.');
+    try {
+      // Retrieve the authenticated Supabase session.
+      const { data: sessionData, error: sessionError } =
+        await supabase.auth.getSession();
 
-    if (voiceMode) {
-      speakResponse(demoResponse);
+      if (sessionError) {
+        throw new Error('Unable to verify your NOVA login session.');
+      }
+
+      const accessToken = sessionData.session?.access_token;
+
+      if (!accessToken) {
+        throw new Error(
+          'Please sign in with your NOVA account before using AI generation. Your current login may still be using demonstration authentication.'
+        );
+      }
+
+      // Backend URL must point to the deployed NOVA backend.
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+
+      if (!apiUrl) {
+        throw new Error(
+          'NOVA backend URL is not configured. Set NEXT_PUBLIC_API_URL in your deployment environment.'
+        );
+      }
+
+      const response = await fetch(
+        `${apiUrl.replace(/\/$/, '')}/api/ai/generate`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({
+            department: 'chat',
+            prompt: message,
+          }),
+        }
+      );
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok || !result?.success) {
+        throw new Error(
+          result?.message ||
+          `NOVA backend returned an error (${response.status}).`
+        );
+      }
+
+      const answer = result.content;
+
+      if (typeof answer !== 'string' || !answer.trim()) {
+        throw new Error('NOVA AI returned an empty response.');
+      }
+
+      setLastResponse(answer);
+
+      if (voiceMode) {
+        speakResponse(answer);
+      }
+
+      showNotice('NOVA AI response received.');
+
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.';
+
+      setLastResponse(
+        `Unable to generate a response:\n\n${errorMessage}`
+      );
+
+      showNotice(errorMessage);
+
+    } finally {
+      setIsGenerating(false);
     }
   };
 
@@ -382,7 +459,7 @@ export default function NovaDashboard() {
 
         {/* RESPONSE AREA */}
 
-        {lastResponse && (
+        {(lastResponse || isGenerating) && (
           <div className="response-card">
             <div className="response-header">
               <span className="response-badge">
@@ -390,21 +467,23 @@ export default function NovaDashboard() {
                 NOVA AI RESPONSE
               </span>
 
-              <button
-                type="button"
-                className="speak-btn"
-                onClick={() =>
-                  isSpeaking
-                    ? stopSpeaking()
-                    : speakResponse(lastResponse)
-                }
-              >
-                {isSpeaking
-                  ? <VolumeX size={16} />
-                  : <Volume2 size={16} />}
+              {!isGenerating && lastResponse && (
+                <button
+                  type="button"
+                  className="speak-btn"
+                  onClick={() =>
+                    isSpeaking
+                      ? stopSpeaking()
+                      : speakResponse(lastResponse)
+                  }
+                >
+                  {isSpeaking
+                    ? <VolumeX size={16} />
+                    : <Volume2 size={16} />}
 
-                <span>{isSpeaking ? 'Stop' : 'Listen'}</span>
-              </button>
+                  <span>{isSpeaking ? 'Stop' : 'Listen'}</span>
+                </button>
+              )}
             </div>
 
             <div className="question-preview">
@@ -412,7 +491,13 @@ export default function NovaDashboard() {
               <p>{lastQuestion}</p>
             </div>
 
-            <p className="response-body">{lastResponse}</p>
+            {isGenerating ? (
+              <p className="response-body">
+                NOVA AI is processing your request...
+              </p>
+            ) : (
+              <p className="response-body">{lastResponse}</p>
+            )}
           </div>
         )}
       </section>
@@ -478,14 +563,15 @@ export default function NovaDashboard() {
               : <Mic size={20} />}
           </button>
 
-          {promptText.trim() ? (
+          {promptText.trim() || isGenerating ? (
             <button
               type="button"
               className="send-btn"
               onClick={sendPrompt}
-              aria-label="Send message"
+              disabled={isGenerating}
+              aria-label={isGenerating ? 'Generating response' : 'Send message'}
             >
-              <ArrowUp size={20} />
+              {isGenerating ? '...' : <ArrowUp size={20} />}
             </button>
           ) : (
             <button
@@ -1206,6 +1292,11 @@ export default function NovaDashboard() {
         .send-btn,
         .voice-mode-btn.voice-active {
           background: linear-gradient(135deg, #3b82f6, #7c3aed);
+        }
+
+        .send-btn:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
         }
 
         .dock-caption {
