@@ -1,5 +1,5 @@
 
-const aiConfig = require("../../config/ai");
+const aiConfig = require("../config/ai");
 
 const PROVIDER_TIMEOUT_MS = 60000;
 const DEFAULT_MAX_OUTPUT_TOKENS = 2000;
